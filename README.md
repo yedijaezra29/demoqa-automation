@@ -1,21 +1,10 @@
 # Demoqa Automation Test
 
+[![Tests](https://github.com/yedijaezra29/demoqa-automation/actions/workflows/test.yml/badge.svg)](https://github.com/yedijaezra29/demoqa-automation/actions/workflows/test.yml)
+
 Automated tests for four pages of [demoqa.com](https://demoqa.com), written with Playwright, TypeScript, and Cucumber, using the Page Object Model with a core layer of `UIAction` and `UIAssert`.
 
 A one-page overview of this project is live at [yedijaezra29.github.io/demoqa-automation](https://yedijaezra29.github.io/demoqa-automation/) (source in [docs/index.html](docs/index.html)): terminal output compared side by side, how to read a failed test, the HTML report, and test coverage.
-
-The scenarios, terminal output, and failure messages are written in Indonesian. The terms you will see most:
-
-| Term         | Meaning                      |
-| ------------ | ---------------------------- |
-| `Seharusnya` | Expected value               |
-| `Tertulis`   | Actual value shown on page   |
-| `Elemen`     | The element that was checked |
-| `Skenario`   | Scenario (`.feature` line)   |
-| `Kode`       | Code (page object line)      |
-| `LOLOS`      | Passed                       |
-| `GAGAL`      | Failed                       |
-| `dtk`        | Seconds                      |
 
 ## Contents
 
@@ -24,6 +13,7 @@ The scenarios, terminal output, and failure messages are written in Indonesian. 
 - [Commands](#commands)
   - [Running tests](#running-tests)
   - [Running a Test Suite](#running-a-test-suite)
+  - [Runner UI](#runner-ui)
   - [Managing the report](#managing-the-report)
   - [Checking the code](#checking-the-code)
   - [Overriding settings for one run](#overriding-settings-for-one-run)
@@ -38,7 +28,7 @@ The scenarios, terminal output, and failure messages are written in Indonesian. 
   - [Rules for writing tests](#rules-for-writing-tests)
   - [Methods in src/core/](#methods-in-srccore)
 - [Settings](#settings)
-- [VS Code extension (optional)](#vs-code-extension-optional)
+- [VS Code (optional)](#vs-code-optional)
 
 ## What is tested
 
@@ -53,7 +43,7 @@ There are 28 scenarios: 11 positive (the feature works as intended) and 17 negat
 
 ## Getting started
 
-You need Node.js 20.12 or newer. Every command below is the same on macOS, Linux, and Windows (Command Prompt or PowerShell) and runs from a terminal. The VS Code extension is optional.
+You need Node.js 20.12 or newer. Every command below is the same on macOS, Linux, and Windows (Command Prompt or PowerShell) and runs from a terminal. The runner UI and the VS Code extension are optional.
 
 Install dependencies once:
 
@@ -109,15 +99,40 @@ npm test -- --tags "@WEBTABLES-01 or @FORM-01"
 
 ### Running a Test Suite
 
-| Command                              | What it does                                  |
-| ------------------------------------ | --------------------------------------------- |
-| `npm run suite`                      | List the Test Suites                          |
-| `npm run suite -- Regresi`           | Run the Regresi suite, then build the report  |
-| `npm run suite -- Smoke --no-report` | Run the Smoke suite without building a report |
+| Command                              | What it does                                    |
+| ------------------------------------ | ----------------------------------------------- |
+| `npm run suite`                      | List the Test Suites                            |
+| `npm run suite -- Regression`        | Run the Regression suite, then build the report |
+| `npm run suite -- Smoke --no-report` | Run the Smoke suite without building a report   |
 
-Available suites: Regresi (regression, every scenario), Smoke (one main scenario per page), Positif (positive), and Negatif (negative). Scenarios run in the order listed in the suite.
+Available suites: Regression (every scenario), Smoke (one main scenario per page), Positive, and Negative. Scenarios run in the order listed in the suite.
 
-The suites live in `test-suites.json`. To add a suite without VS Code, copy one suite in that file, change its `name`, and edit its `entries`. Entries with `checked` set to `false` are skipped.
+The suites live in `test-suites.json`. Each entry names a scenario by its feature file, title, and TC tag, not by line number, so adding lines to a `.feature` file does not break a suite. If a scenario's title changes, the run skips that entry and prints which one. Suites can be created in the [runner UI](#runner-ui) or by editing the file: copy one suite, change its `name`, and edit its `entries`.
+
+### Runner UI
+
+```bash
+npm run ui
+```
+
+Then open `http://127.0.0.1:4317`. The page is a local test runner for people who would rather click than type tags:
+
+- Search scenarios by TC number, title, or tag, and filter by feature. Check scenarios one by one or a whole feature at once.
+- Put the selection in order with Up and Down. The run follows that order.
+- Save the selection as a suite. It is written to `test-suites.json`, so `npm run suite` runs the same list.
+- Press Run. Each test case shows its steps while it runs, then PASSED or FAILED. A failed test shows the same plain-language reason as the terminal, and its Scenario and Code links open the file at that line in VS Code.
+- After the run, open the HTML report, export a JSON summary, or press Select failed tests to select only the failed tests for the next run.
+
+The server listens on 127.0.0.1 only and rejects requests from other origins. Use `UI_PORT` to pick another port. Only one run happens at a time, across the UI, `npm run suite`, and `npm run ui:run`. Stop run waits for the browser to close and skips the report. Each run's messages and summary are archived in `reports/ui-runs/<run id>/`.
+
+The same runner works without the page:
+
+| Command                                                            | What it does                                   |
+| ------------------------------------------------------------------ | ---------------------------------------------- |
+| `npm run ui:plan -- --tag @droppable`                              | Print the run order without running anything   |
+| `npm run ui:run -- --tag @droppable`                               | Run every scenario with that tag               |
+| `npm run ui:run -- --feature features/resizable/resizable.feature` | Run one feature file                           |
+| `npm run ui:run -- --suite Smoke`                                  | Run a suite (same as `npm run suite -- Smoke`) |
 
 ### Managing the report
 
@@ -129,13 +144,14 @@ The suites live in `test-suites.json`. To add a suite without VS Code, copy one 
 
 ### Checking the code
 
-| Command                | What it does                                         |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run check`        | TypeScript type check, format check, and unit tests  |
-| `npm run typecheck`    | TypeScript type check only                           |
-| `npm run format`       | Format every file                                    |
-| `npm run format:check` | Check formatting without changing files              |
-| `npm run test:unit`    | Run the unit tests for the terminal failure messages |
+| Command                   | What it does                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run check`           | TypeScript type check, format check, and unit tests                                        |
+| `npm run typecheck`       | TypeScript type check only                                                                 |
+| `npm run format`          | Format every file                                                                          |
+| `npm run format:check`    | Check formatting without changing files                                                    |
+| `npm run test:unit`       | Unit tests for the failure messages, the runner, and the VS Code extension                 |
+| `npm run test:ui:browser` | Click through the runner UI in headless Chrome, both themes, 13 widths from 320 to 1920 px |
 
 ### Overriding settings for one run
 
@@ -161,16 +177,16 @@ set HEADLESS=false&& npm run test:droppable
 
 In PowerShell and Command Prompt the value stays set until you close that terminal window. The one method that works the same everywhere is editing `.env` (a copy of `.env.example`).
 
-`PROGRESS=detail` prints the steps of every test case in the terminal, including the ones that pass.
+`PROGRESS=detail` prints every step of every test case in the terminal, including passed steps and steps that did not run.
 
 ## Terminal output
 
-I (yedijaezra) built the terminal output for this project myself, and I have used it on several projects at work. It replaces Cucumber's default output. Each test case takes one line: `▶ [2/28] FORM-02 ...` while it runs, then the result, for example `✔ [2/28] FORM-02  Mengisi field wajib saja sudah cukup untuk submit  3,1 dtk`.
+I (yedijaezra) built the terminal output for this project myself, and I have used it on several projects at work. It replaces Cucumber's default output. Each test case takes one line: `▶ [2/28] FORM-02 ...` while it runs, then the result with its status written out, for example `✔ PASSED [2/28] FORM-02  Required fields alone are enough to submit  3.1s`. PASSED is green, FAILED red, and SKIPPED yellow, and the word is there so the status still reads without color.
 
-For a failed test case, the terminal shows every step (✔ passed, ✘ failed, ○ not run), the reason in plain words, the expected value next to what the page shows, and three locations you can open directly (cmd+click or ctrl+click in the VS Code terminal):
+For a failed test case, the terminal shows only the step that failed, the reason in plain words, the expected value next to what the page shows, and three locations you can open directly (cmd+click or ctrl+click in the VS Code terminal). Steps after the failure are counted in one line, for example `○ 2 later steps not run`. The locations:
 
-- **Skenario**: the line in the `.feature` file
-- **Kode**: the line of code that failed, usually in the page object
+- **Scenario**: the line in the `.feature` file
+- **Code**: the line of code that failed, usually in the page object
 - **Step**: the step definition that ran it
 
 ### Example: finding where a test failed
@@ -187,33 +203,30 @@ To see how it works, make one test fail on purpose:
 3. The terminal shows:
 
    ```
-   ✘ [1/1] FORM-01  Mengisi semua field lalu submit  9,5 dtk
-     ✔ Given user membuka halaman Student Registration Form  2,9 dtk
-     ✔ When user mengisi semua field dengan data student  1,1 dtk
-     ✔ And user menekan tombol Submit  0,0 dtk
-     ✘ Then popup konfirmasi menampilkan semua data student  5,2 dtk
-         Teks tidak sesuai
-         Seharusnya: "Female"
-         Tertulis:   "Male"
-         Elemen:     Nilai Gender di popup konfirmasi
-         Skenario:   features/practice-form/practice-form.feature:11
-         Kode:       features/practice-form/practice-form.page.ts:94
-         Step:       features/practice-form/practice-form.steps.ts:72
+   ✘ FAILED [1/1] FORM-01  Fill in every field and submit  9.4s
+     ✘ Then the confirmation popup shows all the student data  5.2s
+         Text does not match
+         Expected:   "Female"
+         Actual:     "Male"
+         Element:    Gender value in the confirmation popup
+         Scenario:   features/practice-form/practice-form.feature:11
+         Code:       features/practice-form/practice-form.page.ts:98
+         Step:       features/practice-form/practice-form.steps.ts:75
 
    ────────────────────────────────────────────────────────────
-   Selesai: 1 skenario dalam 0 mnt 9 dtk. 1 GAGAL
+   Done: 1 scenario in 0 min 9 s. 1 FAILED
 
-   Yang perlu dicek:
-     ✘ FORM-01  Mengisi semua field lalu submit
+   Check these:
+     ✘ FORM-01  Fill in every field and submit
          features/practice-form/practice-form.feature:8
    ```
 
 4. How to read it:
-   - The first three steps passed. The step `✘ Then popup konfirmasi menampilkan semua data student` (the confirmation popup shows all student data) is the one that failed.
-   - Below it is the reason: `Teks tidak sesuai` (text does not match). The test expected Gender "Female", but the popup says "Male". `Elemen` names the part of the page that was checked, the Gender value in the popup. The name comes from the last argument of the `UIAssert` call in the page object.
+   - The step `✘ Then the confirmation popup shows all the student data` is the one that failed. The steps before it passed, so they are not printed. Use `PROGRESS=detail` to see them.
+   - Below it is the reason: `Text does not match`. The test expected Gender "Female", but the popup says "Male". `Element` names the part of the page that was checked, the Gender value in the popup. The name comes from the last argument of the `UIAssert` call in the page object.
    - Hold cmd (macOS) or ctrl (Windows and Linux) and click a location to open the file at that exact line:
-     - `Skenario` opens the failed step in the `.feature` file.
-     - `Kode` opens the check that failed in the page object. Lines inside `src/core/` are skipped, so it always lands in the page object.
+     - `Scenario` opens the failed step in the `.feature` file.
+     - `Code` opens the check that failed in the page object. Lines inside `src/core/` are skipped, so it always lands in the page object.
      - `Step` opens the step definition that called that check.
    - In this example the app is right and the expected data is wrong, so the fix goes in `test-data/practice-form.json`.
 
@@ -239,8 +252,6 @@ The **Export PDF** button saves the report as a PDF. To rebuild the report from 
 
 Cucumber's default output and report are hard to read, especially when a test fails, so I built my own. All images below come from one run: five Student Registration Form test cases, with FORM-01 failing on purpose (the expected Gender in the test data changed to "Female").
 
-These images were taken before the project moved to the `UIAction` and `UIAssert` core. Since then, file paths start with `features/`, the `Elemen` line holds an element name such as `Nilai Gender di popup konfirmasi`, and the failure in Cucumber's default output is a single line from `UIAssert` followed by a stack trace. The latest output is in [Example: finding where a test failed](#example-finding-where-a-test-failed).
-
 ### Terminal: default vs custom
 
 <table>
@@ -249,20 +260,20 @@ These images were taken before the project moved to the `UIAction` and `UIAssert
     <th width="50%">Custom</th>
   </tr>
   <tr>
-    <td><img src="docs/images/terminal-bawaan.png" alt="Default Cucumber terminal output when FORM-01 fails" width="100%"></td>
+    <td><img src="docs/images/terminal-default.png" alt="Default Cucumber terminal output when FORM-01 fails" width="100%"></td>
     <td><img src="docs/images/terminal-custom.png" alt="Custom terminal output when FORM-01 fails" width="100%"></td>
   </tr>
   <tr>
     <td valign="top">
       <ul>
         <li>While tests run you only see dots, with no test case names.</li>
-        <li>The failure reason is Playwright's long technical message, followed by a call log and a stack trace from <code>node_modules</code>.</li>
+        <li>The failure reason is the raw <code>UIAssert</code> line with its retry counters, followed by a stack trace that starts inside the core layer instead of at the check that failed.</li>
       </ul>
     </td>
     <td valign="top">
       <ul>
-        <li>One line per test case, with its TC number and duration.</li>
-        <li>A failed test case lists all of its steps, a short reason, and the expected value next to the actual one.</li>
+        <li>One line per test case, with PASSED or FAILED written out, its TC number, and duration.</li>
+        <li>A failed test case shows the failed step, a short reason, and the expected value next to the actual one.</li>
         <li>Three clickable locations, then a summary and a list of tests to check.</li>
       </ul>
     </td>
@@ -277,7 +288,7 @@ These images were taken before the project moved to the `UIAction` and `UIAssert
     <th width="50%">Custom</th>
   </tr>
   <tr>
-    <td><img src="docs/images/report-bawaan.png" alt="Default Cucumber HTML report" width="100%"></td>
+    <td><img src="docs/images/report-default.png" alt="Default Cucumber HTML report" width="100%"></td>
     <td><img src="docs/images/report-custom-overview.png" alt="Custom HTML report, Overview tab" width="100%"></td>
   </tr>
   <tr>
@@ -308,21 +319,21 @@ I wrote the failure messages so that anyone who uses or maintains this suite, no
 
 | Location   | File                                    | What it holds                    |
 | ---------- | --------------------------------------- | -------------------------------- |
-| `Skenario` | `features/<feature>/<feature>.feature`  | Test steps in plain language     |
+| `Scenario` | `features/<feature>/<feature>.feature`  | Test steps in plain language     |
 | `Step`     | `features/<feature>/<feature>.steps.ts` | The link between steps and pages |
-| `Kode`     | `features/<feature>/<feature>.page.ts`  | Page actions and checks          |
+| `Code`     | `features/<feature>/<feature>.page.ts`  | Page actions and checks          |
 
 The reason on the first line usually tells you where to look:
 
-| Failure reason                                                      | Meaning                                            | What to check                                                                                                  |
-| ------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Teks tidak sesuai`                                                 | Text does not match                                | The expected value in `test-data/<feature>.json`. If the data is right, the app probably changed or has a bug. |
-| `Jumlah elemen tidak sesuai`                                        | Element count does not match                       | Test data or app behavior, such as the number of rows in a table.                                              |
-| `Elemen tidak terlihat di layar, elemen tidak ditemukan di halaman` | Element not visible, element not found on the page | The selector in `features/<feature>/<feature>.locators.ts`. Usually the page layout changed.                   |
-| `Elemen tidak muncul setelah ... detik`                             | Element did not appear after ... seconds           | The selector, or a slow page.                                                                                  |
-| `Tidak bisa mengklik dalam ... detik`                               | Could not click within ... seconds                 | The selector, or an element covered by something else, such as a popup.                                        |
-| `Step ini belum punya step definition`                              | This step has no step definition yet               | A new step in the `.feature` file with no match in the steps file.                                             |
-| `Halaman tidak bisa dibuka (...)`                                   | The page could not be opened                       | The internet connection, or demoqa itself being down.                                                          |
+| Failure reason                                          | What to check                                                                                                  |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `Text does not match`                                   | The expected value in `test-data/<feature>.json`. If the data is right, the app probably changed or has a bug. |
+| `Element count does not match`                          | Test data or app behavior, such as the number of rows in a table.                                              |
+| `Element is not visible, element not found on the page` | The selector in `features/<feature>/<feature>.locators.ts`. Usually the page layout changed.                   |
+| `Element did not appear after ... seconds`              | The selector, or a slow page.                                                                                  |
+| `Could not click within ... seconds`                    | The selector, or an element covered by something else, such as a popup.                                        |
+| `This step has no step definition`                      | A new step in the `.feature` file with no match in the steps file.                                             |
+| `Page could not be opened (...)`                        | The internet connection, or demoqa itself being down.                                                          |
 
 The full stack trace is still in the HTML report (Errors & Warnings tab), with paths relative to the project folder, so it matches the files in the repo.
 
@@ -364,7 +375,11 @@ support/
   world.ts                  TestWorld: the page and state of one scenario
 test-data/                  test data per page as JSON, plus a photo for upload
 reports/                    run results, HTML report, screenshots, and video
-tools/                      HTML report, suite command, and VS Code extension
+tools/
+  report/                   terminal output, HTML report, VS Code error markers
+  ui/                       runner UI and the ui/suite commands
+  vscode/                   installs the VS Code tasks and extension
+  vscode-extension/         the Testing panel extension
 docs/                       project overview page and README images
 test-suites.json            Test Suite list
 ```
@@ -424,12 +439,26 @@ Settings are read from a `.env` file. Every setting has a default, so tests run 
 | `IGNORE_HTTPS_ERRORS` | `false`              | `true` for sites with an invalid HTTPS certificate                                                   |
 | `RECORD_VIDEO`        | `false`              | `true` to record a video of every scenario to `reports/videos/`                                      |
 
-## VS Code extension (optional)
+## VS Code (optional)
 
-Everything above runs from a terminal. The extension is an extra for people who prefer clicking: run tests from the VS Code Testing panel, see the status of every test case, and manage Test Suites (create, check, drag to reorder). Suites made in the extension are saved to the same `test-suites.json`, so they also run from the terminal. To install:
+Everything above runs from a terminal. For VS Code users, one command installs a Testing panel extension and a set of tasks:
 
 ```bash
-code --install-extension tools/vscode-extension/demoqa-tests.vsix
+npm run vscode:setup
 ```
 
-The full guide is in [tools/vscode-extension/README.md](tools/vscode-extension/README.md).
+Quit VS Code completely and open it again so it loads the extension. The command builds the extension from `tools/vscode-extension/`, copies it into `~/.vscode/extensions`, and adds tasks to `.vscode/tasks.json` without removing tasks you already have (the old file is kept as `tasks.json.backup`).
+
+The Testing panel lists every feature, scenario, and step. Press Run on a scenario or feature and the test runs in a terminal named Demoqa Test. Results come from `reports/messages.ndjson` while the run is going, so runs started from any terminal (`npm test`, `npm run suite`, the runner UI) also update the panel. The full guide is in [tools/vscode-extension/README.md](tools/vscode-extension/README.md).
+
+Terminal → Run Task lists the tasks:
+
+| Task                                 | What it does                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| Demoqa: Open runner UI               | Start the runner UI                                                              |
+| Demoqa: Run feature / tag / suite    | Run a feature, a tag, or a suite through the runner                              |
+| Demoqa: Run tests with error markers | Run a tag expression and mark each failure in the Problems panel and in the file |
+| Demoqa: Show errors from last run    | Mark the failures from the last run, whichever command started it                |
+| Demoqa: Clear error markers          | Clear those markers                                                              |
+
+The error markers point at the failed step in the `.feature` file, the step definition, and the page object line, with the same plain-language reason as the terminal.

@@ -399,33 +399,31 @@
       <p class="step"><b>[1/6]</b> Terminal</p>
       <h2 id="t-terminal">The same failure, reported two ways</h2>
       <p class="intro">Both outputs come from one run: five Student Registration Form test cases, with FORM-01 failing on purpose (I changed the expected Gender in the test data to "Female").</p>
-      <p class="intro">The project is written in Indonesian, so the custom output is too. <i>Seharusnya</i> is the expected value, <i>Tertulis</i> is what the page shows, <i>Skenario</i> and <i>Kode</i> are the scenario and code locations, and <i>dtk</i> means seconds.</p>
-
       <div class="compare">
         <div>
           <div class="term-label"><h3>Cucumber default</h3><span class="note">full output</span></div>
-<pre class="term" aria-label="Default Cucumber terminal output"><span class="g">....</span><span class="r">F</span><span class="g">.........................</span>
+<pre class="term" aria-label="Default Cucumber terminal output"><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="r">F</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span><span class="g">.</span>
 
 Failures:
 
-1) Scenario: Mengisi semua field lalu submit <span class="d"># features/practice-form/practice-form.feature:8</span>
-   <span class="g">✔ Before (Buka browser)</span> <span class="d"># support/hooks.ts:29</span>
-   <span class="g">✔ Given user membuka halaman Student Registration Form</span> <span class="d"># features/practice-form/practice-form.steps.ts:10</span>
-   <span class="g">✔ When user mengisi semua field dengan data student</span> <span class="d"># features/practice-form/practice-form.steps.ts:17</span>
+1) Scenario: Fill in every field and submit # <span class="d">features/practice-form/practice-form.feature:8</span>
+   <span class="g">✔ Before</span><span class="g"> (Open browser)</span> # <span class="d">support/hooks.ts:29</span>
+   <span class="g">✔ Given the user opens the Student Registration Form page</span> # <span class="d">features/practice-form/practice-form.steps.ts:10</span>
+   <span class="g">✔ When the user fills in every field with the student data</span> # <span class="d">features/practice-form/practice-form.steps.ts:17</span>
        Attachment (text/x.cucumber.log+plain)
-   <span class="g">✔ And user menekan tombol Submit</span> <span class="d"># features/practice-form/practice-form.steps.ts:58</span>
-   <span class="r">✖ Then popup konfirmasi menampilkan semua data student</span> <span class="d"># features/practice-form/practice-form.steps.ts:72</span>
-<span class="r">       Error: Nilai Gender di popup konfirmasi should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 47, elapsed: 5003ms, timeout: 5000ms</span>
-<span class="d">           at UIAssert.poll (~/demoqa-automation/src/core/UIAssert.ts:43:11)
-           at async UIAssert.text (~/demoqa-automation/src/core/UIAssert.ts:151:5)
-           at async PracticeFormPage.verifyConfirmation (~/demoqa-automation/features/practice-form/practice-form.page.ts:94:7)
-           at async TestWorld.&lt;anonymous&gt; (~/demoqa-automation/features/practice-form/practice-form.steps.ts:75:5)</span>
-   <span class="g">✔ After (Tutup browser)</span> <span class="d"># support/hooks.ts:54</span>
-       Attachment (image/png): Gagal
+   <span class="g">✔ And the user clicks Submit</span> # <span class="d">features/practice-form/practice-form.steps.ts:61</span>
+   <span class="r">✖ Then the confirmation popup shows all the student data</span> # <span class="d">features/practice-form/practice-form.steps.ts:75</span>
+       <span class="r">Error: Gender value in the confirmation popup should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 48, elapsed: 5004ms, timeout: 5000ms</span>
+       <span class="r">    at UIAssert.poll (~/demoqa-automation/src/core/UIAssert.ts:43:11)</span>
+       <span class="r">    at async UIAssert.text (~/demoqa-automation/src/core/UIAssert.ts:151:5)</span>
+       <span class="r">    at async PracticeFormPage.verifyConfirmation (~/demoqa-automation/features/practice-form/practice-form.page.ts:98:7)</span>
+       <span class="r">    at async TestWorld.&lt;anonymous&gt; (~/demoqa-automation/features/practice-form/practice-form.steps.ts:78:5)</span>
+   <span class="g">✔ After</span><span class="g"> (Close browser)</span> # <span class="d">support/hooks.ts:54</span>
+       Attachment (image/png): Failure
 
-5 scenarios (1 failed, 4 passed)
-20 steps (1 failed, 19 passed)
-0m21.145s (executing steps: 0m21.133s)</pre>
+5 scenarios (<span class="r">1 failed</span>, <span class="g">4 passed</span>)
+20 steps (<span class="r">1 failed</span>, <span class="g">19 passed</span>)
+0m22.795s (executing steps: 0m22.782s)</pre>
           <p class="term-more">The home folder in the stack trace is shortened to <code>~</code>.</p>
           <ul class="diff">
             <li>While tests run you only see dots, with no test case names.</li>
@@ -435,31 +433,28 @@ Failures:
 
         <div>
           <div class="term-label custom"><h3>Custom</h3><span class="note">full output</span></div>
-<pre class="term" aria-label="Custom terminal output"><span class="r">✘</span> <span class="d">[1/5]</span> <b>FORM-01</b>  Mengisi semua field lalu submit  <span class="d">8,9 dtk</span>
-  <span class="g">✔</span> <span class="d">Given</span> user membuka halaman Student Registration Form  <span class="d">2,5 dtk</span>
-  <span class="g">✔</span> <span class="d">When</span> user mengisi semua field dengan data student  <span class="d">1,0 dtk</span>
-  <span class="g">✔</span> <span class="d">And</span> user menekan tombol Submit  <span class="d">0,0 dtk</span>
-  <span class="r">✘ Then popup konfirmasi menampilkan semua data student</span>  <span class="d">5,2 dtk</span>
-      <span class="r">Teks tidak sesuai</span>
-      Seharusnya: <span class="g">"Female"</span>
-      Tertulis:   <span class="r">"Male"</span>
-      Elemen:     <span class="d">Nilai Gender di popup konfirmasi</span>
-      Skenario:   <span class="d">features/practice-form/practice-form.feature:11</span>
-      Kode:       <span class="d">features/practice-form/practice-form.page.ts:94</span>
-      Step:       <span class="d">features/practice-form/practice-form.steps.ts:72</span>
-<span class="g">✔</span> <span class="d">[2/5]</span> <b>FORM-02</b>  Mengisi field wajib saja sudah cukup untuk submit  <span class="d">3,0 dtk</span>
-<span class="g">✔</span> <span class="d">[3/5]</span> <b>FORM-04</b>  Form menolak First Name kosong  <span class="d">3,0 dtk</span>
-<span class="g">✔</span> <span class="d">[4/5]</span> <b>FORM-06</b>  Form menolak Mobile kurang dari 10 digit  <span class="d">3,5 dtk</span>
-<span class="g">✔</span> <span class="d">[5/5]</span> <b>FORM-09</b>  Form menolak Gender tidak dipilih  <span class="d">2,7 dtk</span>
-<span class="rule"></span>Selesai: 5 skenario dalam 0 mnt 21 dtk. <span class="g">4 LOLOS</span>, <span class="r">1 GAGAL</span>
+<pre class="term" aria-label="Custom terminal output"><span class="r">✘ FAILED</span> <span class="d">[1/5]</span> <b>FORM-01</b>  Fill in every field and submit  <span class="d">9.4s</span>
+  <span class="r">✘</span> <span class="r">Then the confirmation popup shows all the student data</span>  <span class="d">5.2s</span>
+      <span class="r">Text does not match</span>
+      Expected:   <span class="g">"Female"</span>
+      Actual:     <span class="r">"Male"</span>
+      Element:    <span class="d">Gender value in the confirmation popup</span>
+      Scenario:   <span class="d">features/practice-form/practice-form.feature:11</span>
+      Code:       <span class="d">features/practice-form/practice-form.page.ts:98</span>
+      Step:       <span class="d">features/practice-form/practice-form.steps.ts:75</span>
+<span class="g">✔ PASSED</span> <span class="d">[2/5]</span> <b>FORM-02</b>  Required fields alone are enough to submit  <span class="d">3.2s</span>
+<span class="g">✔ PASSED</span> <span class="d">[3/5]</span> <b>FORM-04</b>  Form rejects empty First Name  <span class="d">3.6s</span>
+<span class="g">✔ PASSED</span> <span class="d">[4/5]</span> <b>FORM-06</b>  Form rejects Mobile under 10 digits  <span class="d">3.6s</span>
+<span class="g">✔ PASSED</span> <span class="d">[5/5]</span> <b>FORM-09</b>  Form rejects no Gender selected  <span class="d">2.9s</span>
+<span class="rule"></span>Done: 5 scenarios in 0 min 23 s. <span class="g">4 PASSED</span>, <span class="r">1 FAILED</span>
 
-Yang perlu dicek:
-  <span class="r">✘</span> <b>FORM-01</b>  Mengisi semua field lalu submit
+Check these:
+  <span class="r">✘</span> <b>FORM-01</b>  Fill in every field and submit
       <span class="d">features/practice-form/practice-form.feature:8</span></pre>
           <ul class="diff">
-            <li>One line per test case, with its TC number and duration.</li>
-            <li>A failed test case lists all of its steps, the reason in plain words, and the expected value next to what the page actually shows.</li>
-            <li>Kode skips the core layer and points at the page object line that made the check.</li>
+            <li>One line per test case, with PASSED or FAILED written out, its TC number, and duration.</li>
+            <li>A failed test case shows only the step that failed, the reason in plain words, and the expected value next to what the page actually shows.</li>
+            <li>Code skips the core layer and points at the page object line that made the check.</li>
             <li>Three locations you can cmd+click in the VS Code terminal, then a summary and a list of tests to check.</li>
           </ul>
         </div>
@@ -475,9 +470,9 @@ Yang perlu dicek:
 
       <div class="anatomy">
         <ol class="read-order">
-          <li><strong>Find the step marked ✘.</strong> The first three steps passed. The popup check is the one that failed.</li>
-          <li><strong>Read the reason.</strong> The test expected Gender "Female", but the popup says "Male". The Elemen line points to the second cell in the Gender row.</li>
-          <li><strong>Open the location.</strong> Skenario, Step, and Kode each open the file at the exact line. Use the tabs to see what is there.</li>
+          <li><strong>Find the step marked ✘.</strong> Only the failed step is printed: the popup check. The steps before it passed.</li>
+          <li><strong>Read the reason.</strong> The test expected Gender "Female", but the popup says "Male". The Element line names the Gender value in the confirmation popup.</li>
+          <li><strong>Open the location.</strong> Scenario, Step, and Code each open the file at the exact line. Use the tabs to see what is there.</li>
           <li><strong>Decide what is wrong.</strong> Here the app is right and the expected data is wrong, so the fix goes in the JSON file.</li>
         </ol>
 
@@ -501,13 +496,13 @@ Yang perlu dicek:
         <table>
           <thead><tr><th scope="col">Failure reason</th><th scope="col">What to check</th></tr></thead>
           <tbody>
-            <tr><td><code>Teks tidak sesuai</code><span class="gloss">Text does not match</span></td><td>The expected value in <code>test-data/&lt;feature&gt;.json</code>. If the data is right, the app probably changed or has a bug.</td></tr>
-            <tr><td><code>Jumlah elemen tidak sesuai</code><span class="gloss">Element count does not match</span></td><td>The test data or the app's behavior, such as the number of rows in a table.</td></tr>
-            <tr><td><code>Elemen tidak terlihat di layar, elemen tidak ditemukan di halaman</code><span class="gloss">Element not visible, element not found on the page</span></td><td>The selector in <code>features/&lt;feature&gt;/&lt;feature&gt;.locators.ts</code>. Usually the page layout changed.</td></tr>
-            <tr><td><code>Elemen tidak muncul setelah ... detik</code><span class="gloss">Element did not appear after ... seconds</span></td><td>The selector, or a slow page.</td></tr>
-            <tr><td><code>Tidak bisa mengklik dalam ... detik</code><span class="gloss">Could not click within ... seconds</span></td><td>The selector, or an element covered by something else, such as a popup.</td></tr>
-            <tr><td><code>Step ini belum punya step definition</code><span class="gloss">This step has no step definition yet</span></td><td>A new step in the <code>.feature</code> file with no match in the steps file.</td></tr>
-            <tr><td><code>Halaman tidak bisa dibuka (...)</code><span class="gloss">The page could not be opened</span></td><td>The internet connection, or demoqa itself being down.</td></tr>
+            <tr><td><code>Text does not match</code></td><td>The expected value in <code>test-data/&lt;feature&gt;.json</code>. If the data is right, the app probably changed or has a bug.</td></tr>
+            <tr><td><code>Element count does not match</code></td><td>The test data or the app's behavior, such as the number of rows in a table.</td></tr>
+            <tr><td><code>Element is not visible, element not found on the page</code></td><td>The selector in <code>features/&lt;feature&gt;/&lt;feature&gt;.locators.ts</code>. Usually the page layout changed.</td></tr>
+            <tr><td><code>Element did not appear after ... seconds</code></td><td>The selector, or a slow page.</td></tr>
+            <tr><td><code>Could not click within ... seconds</code></td><td>The selector, or an element covered by something else, such as a popup.</td></tr>
+            <tr><td><code>This step has no step definition</code></td><td>A new step in the <code>.feature</code> file with no match in the steps file.</td></tr>
+            <tr><td><code>Page could not be opened (...)</code></td><td>The internet connection, or demoqa itself being down.</td></tr>
           </tbody>
         </table>
       </div>
@@ -540,7 +535,7 @@ Yang perlu dicek:
           <figcaption>The screenshot gallery. Cucumber's default report has nothing like it.</figcaption>
         </figure>
         <figure>
-          <div class="shot"><img src="images/report-bawaan.png" width="1600" height="1075" alt="Default Cucumber HTML report, for comparison" loading="lazy"></div>
+          <div class="shot"><img src="images/report-default.png" width="1600" height="1075" alt="Default Cucumber HTML report, for comparison" loading="lazy"></div>
           <figcaption>For comparison: Cucumber's default report, which prints the technical error as-is under the failed step.</figcaption>
         </figure>
       </div>
@@ -629,12 +624,12 @@ support/
   hooks.ts                  <span class="d">scenario lifecycle, screenshots, video</span>
   world.ts                  <span class="d">TestWorld, state for one scenario</span>
 test-data/                  <span class="d">test data per page, as JSON</span>
-tools/                      <span class="d">HTML report, suite command, extension</span></pre>
+tools/                      <span class="d">terminal output, HTML report, runner UI, VS Code extension</span></pre>
 
         <ol class="layers">
-          <li><code>.feature</code><p>Test steps that non-technical people can read. The <b>Skenario</b> location in a failure points here.</p></li>
+          <li><code>.feature</code><p>Test steps that non-technical people can read. The <b>Scenario</b> location in a failure points here.</p></li>
           <li><code>.steps.ts</code><p>A thin link between a sentence in the scenario and a method in the page object. The <b>Step</b> location points here.</p></li>
-          <li><code>.page.ts</code> and <code>.locators.ts</code><p>Page actions and checks, with selectors kept in their own file. The <b>Kode</b> location points here.</p></li>
+          <li><code>.page.ts</code> and <code>.locators.ts</code><p>Page actions and checks, with selectors kept in their own file. The <b>Code</b> location points here.</p></li>
           <li><code>src/core/</code><p><code>UIAction</code> and <code>UIAssert</code>. Checks retry on a condition, never a fixed sleep, and fail with a message the terminal turns into plain words.</p></li>
           <li><code>test-data/*.json</code><p>Input values and expected values for each page.</p></li>
         </ol>
@@ -642,16 +637,16 @@ tools/                      <span class="d">HTML report, suite command, extensio
 
       <div class="extras">
         <div>
-          <h3>Test Suites</h3>
-          <p>Four ready-made suites (Regresi, Smoke, Positif, Negatif) live in <code>test-suites.json</code> and run in the listed order with <code>npm run suite -- Smoke</code>.</p>
+          <h3>Test Suites and a runner UI</h3>
+          <p>Four ready-made suites (Regression, Smoke, Positive, Negative) live in <code>test-suites.json</code> and run in the listed order with <code>npm run suite -- Smoke</code>. <code>npm run ui</code> opens a local page to pick scenarios, order them, save suites, and follow each step while it runs.</p>
         </div>
         <div>
           <h3>VS Code extension</h3>
-          <p>Optional, and also built by me. It shows every scenario in the Testing panel, runs them by tag, and lets you build Test Suites with checkboxes and drag-to-reorder.</p>
+          <p>Optional, and also built by me. It shows every scenario and step in the Testing panel, runs them by tag, and follows runs started from any terminal. Failures can also be marked in the Problems panel.</p>
         </div>
         <div>
-          <h3>Unit tests for the error messages</h3>
-          <p>The plain-language failure sentences have their own unit tests, which run with the TypeScript type check and the format check in <code>npm run check</code>.</p>
+          <h3>Tests for the tooling</h3>
+          <p>The failure sentences, the runner, and the extension have their own unit tests in <code>npm run check</code>. CI also clicks through the runner UI in headless Chromium at 13 widths and both themes.</p>
         </div>
       </div>
     </div>
@@ -704,63 +699,67 @@ tools/                      <span class="d">HTML report, suite command, extensio
     scenario: {
       file: 'features/practice-form/practice-form.feature', hit: 11, start: 4,
       lines: [
-        '  Background:',
-        '    Given user membuka halaman Student Registration Form',
-        '',
-        '  @FORM-01 @positive',
-        '  Scenario: Mengisi semua field lalu submit',
-        '    When user mengisi semua field dengan data student',
-        '    And user menekan tombol Submit',
-        '    Then popup konfirmasi menampilkan semua data student'
+        "  Background:",
+        "    Given the user opens the Student Registration Form page",
+        "",
+        "  @FORM-01 @positive",
+        "  Scenario: Fill in every field and submit",
+        "    When the user fills in every field with the student data",
+        "    And the user clicks Submit",
+        "    Then the confirmation popup shows all the student data"
       ],
       note: 'The failing step, in plain language. It shows which part of the flow broke: the confirmation popup check.'
     },
     step: {
-      file: 'features/practice-form/practice-form.steps.ts', hit: 72, start: 72,
+      file: 'features/practice-form/practice-form.steps.ts', hit: 75, start: 75,
       lines: [
-        'Then(',
-        "  'popup konfirmasi menampilkan semua data student',",
-        '  async function (this: TestWorld) {',
-        '    await practiceFormPage(this).verifyConfirmation(',
-        '      testData.practiceForm().confirmation,',
-        '    );',
-        '  },',
-        ');'
+        "Then(",
+        "  'the confirmation popup shows all the student data',",
+        "  async function (this: TestWorld) {",
+        "    await practiceFormPage(this).verifyConfirmation(",
+        "      testData.practiceForm().confirmation,",
+        "    );",
+        "  },",
+        ");"
       ],
       note: 'The step definition for that sentence. It loads the expected data from test-data and calls the check in the page object.'
     },
     code: {
-      file: 'features/practice-form/practice-form.page.ts', hit: 94, start: 86,
+      file: 'features/practice-form/practice-form.page.ts', hit: 98, start: 86,
       lines: [
-        '  async verifyConfirmation(expected: Record<string, string>): Promise<void> {',
-        '    const popup = this.locators.confirmation;',
-        '',
-        "    await UIAssert.visible(popup, 'Popup konfirmasi');",
-        "    await UIAssert.css(popup, 'opacity', '1', 'Popup konfirmasi');",
-        "    await UIAssert.containsText(popup, CONFIRMATION_TITLE, 'Popup konfirmasi');",
-        '',
-        '    for (const [label, value] of Object.entries(expected)) {',
-        '      await UIAssert.text(',
-        '        this.locators.confirmationValue(label),',
-        '        value,',
-        '        `Nilai ${label} di popup konfirmasi`,',
-        '      );',
-        '    }',
-        '  }'
+        "  async verifyConfirmation(expected: Record<string, string>): Promise<void> {",
+        "    const popup = this.locators.confirmation;",
+        "",
+        "    await UIAssert.visible(popup, 'Confirmation popup');",
+        "    await UIAssert.css(popup, 'opacity', '1', 'Confirmation popup');",
+        "    await UIAssert.containsText(",
+        "      popup,",
+        "      CONFIRMATION_TITLE,",
+        "      'Confirmation popup',",
+        "    );",
+        "",
+        "    for (const [label, value] of Object.entries(expected)) {",
+        "      await UIAssert.text(",
+        "        this.locators.confirmationValue(label),",
+        "        value,",
+        "        `${label} value in the confirmation popup`,",
+        "      );",
+        "    }",
+        "  }"
       ],
-      note: 'The check that failed, made through UIAssert. Each row of the popup is compared with the expected data, and the Gender row does not match. The last argument is the name that shows up as Elemen.'
+      note: 'The check that failed, made through UIAssert. Each row of the popup is compared with the expected data, and the Gender row does not match. The last argument is the name that shows up as Element.'
     },
     data: {
       file: 'test-data/practice-form.json', hit: 19, start: 16,
       lines: [
-        '  "confirmation": {',
-        '    "Student Name": "Budi Santoso",',
-        '    "Student Email": "budi.santoso@example.com",',
-        '    "Gender": "Female",',
-        '    "Mobile": "0812345678",',
-        '    "Date of Birth": "15 May,2000",',
-        '    "Subjects": "Maths, English",',
-        '    "Hobbies": "Sports, Music",'
+        "  \"confirmation\": {",
+        "    \"Student Name\": \"Budi Santoso\",",
+        "    \"Student Email\": \"budi.santoso@example.com\",",
+        "    \"Gender\": \"Female\",",
+        "    \"Mobile\": \"0812345678\",",
+        "    \"Date of Birth\": \"15 May,2000\",",
+        "    \"Subjects\": \"Maths, English\",",
+        "    \"Hobbies\": \"Sports, Music\","
       ],
       note: 'The actual cause. I changed "Male" to "Female" here for this demo, so the app is right and the fix belongs in the data file.'
     }
