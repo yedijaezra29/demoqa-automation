@@ -1,175 +1,147 @@
 {
   "suites": [
     {
-      "name": "Regresi",
+      "name": "Regression",
       "entries": [
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Menambahkan banyak user sekaligus",
-          "tag": "@WEBTABLES-01",
-          "checked": true
+          "name": "Add several users at once",
+          "tag": "@WEBTABLES-01"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Mencari user yang sudah ditambahkan",
-          "tag": "@WEBTABLES-02",
-          "checked": true
+          "name": "Search for a user that was added",
+          "tag": "@WEBTABLES-02"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Menghapus user dari tabel",
-          "tag": "@WEBTABLES-03",
-          "checked": true
+          "name": "Delete a user from the table",
+          "tag": "@WEBTABLES-03"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Mencari user yang tidak ada di tabel",
-          "tag": "@WEBTABLES-04",
-          "checked": true
+          "name": "Search for a user that is not in the table",
+          "tag": "@WEBTABLES-04"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak email tanpa @",
-          "tag": "@WEBTABLES-05",
-          "checked": true
+          "name": "Add form rejects email without @",
+          "tag": "@WEBTABLES-05"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak First Name kosong",
-          "tag": "@WEBTABLES-06",
-          "checked": true
+          "name": "Add form rejects empty First Name",
+          "tag": "@WEBTABLES-06"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak Age berisi huruf",
-          "tag": "@WEBTABLES-07",
-          "checked": true
+          "name": "Add form rejects Age with letters",
+          "tag": "@WEBTABLES-07"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak Salary berisi huruf",
-          "tag": "@WEBTABLES-08",
-          "checked": true
+          "name": "Add form rejects Salary with letters",
+          "tag": "@WEBTABLES-08"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak isian kosong",
-          "tag": "@WEBTABLES-09",
-          "checked": true
+          "name": "Add form rejects an empty submission",
+          "tag": "@WEBTABLES-09"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Menyeret kotak Drag Me ke area target",
-          "tag": "@DROPPABLE-01",
-          "checked": true
+          "name": "Drag the Drag Me box onto the drop target",
+          "tag": "@DROPPABLE-01"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Area target di tab Accept menerima kotak Acceptable",
-          "tag": "@DROPPABLE-02",
-          "checked": true
+          "name": "The Accept tab target accepts the Acceptable box",
+          "tag": "@DROPPABLE-02"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Melepas kotak di luar area target",
-          "tag": "@DROPPABLE-03",
-          "checked": true
+          "name": "Drop the box outside the drop target",
+          "tag": "@DROPPABLE-03"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Area target di tab Accept menolak kotak Not Acceptable",
-          "tag": "@DROPPABLE-04",
-          "checked": true
+          "name": "The Accept tab target rejects the Not Acceptable box",
+          "tag": "@DROPPABLE-04"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 400 x 200 piksel",
-          "tag": "@RESIZABLE-01",
-          "checked": true
+          "name": "Resize the box to 400 x 200 pixels",
+          "tag": "@RESIZABLE-01"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 150 x 150 piksel",
-          "tag": "@RESIZABLE-02",
-          "checked": true
+          "name": "Resize the box to 150 x 150 pixels",
+          "tag": "@RESIZABLE-02"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 500 x 300 piksel",
-          "tag": "@RESIZABLE-03",
-          "checked": true
+          "name": "Resize the box to 500 x 300 pixels",
+          "tag": "@RESIZABLE-03"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Ukuran kotak tertahan di batas saat ditarik ke 600 x 400 piksel",
-          "tag": "@RESIZABLE-04",
-          "checked": true
+          "name": "The box stops at its limit when dragged to 600 x 400 pixels",
+          "tag": "@RESIZABLE-04"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Ukuran kotak tertahan di batas saat ditarik ke 100 x 100 piksel",
-          "tag": "@RESIZABLE-05",
-          "checked": true
+          "name": "The box stops at its limit when dragged to 100 x 100 pixels",
+          "tag": "@RESIZABLE-05"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mengisi semua field lalu submit",
-          "tag": "@FORM-01",
-          "checked": true
+          "name": "Fill in every field and submit",
+          "tag": "@FORM-01"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mengisi field wajib saja sudah cukup untuk submit",
-          "tag": "@FORM-02",
-          "checked": true
+          "name": "Required fields alone are enough to submit",
+          "tag": "@FORM-02"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mobile lebih dari 10 digit hanya menyimpan 10 digit pertama",
-          "tag": "@FORM-03",
-          "checked": true
+          "name": "A Mobile over 10 digits keeps the first 10",
+          "tag": "@FORM-03"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak First Name kosong",
-          "tag": "@FORM-04",
-          "checked": true
+          "name": "Form rejects empty First Name",
+          "tag": "@FORM-04"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Last Name kosong",
-          "tag": "@FORM-05",
-          "checked": true
+          "name": "Form rejects empty Last Name",
+          "tag": "@FORM-05"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Mobile kurang dari 10 digit",
-          "tag": "@FORM-06",
-          "checked": true
+          "name": "Form rejects Mobile under 10 digits",
+          "tag": "@FORM-06"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Mobile berisi huruf",
-          "tag": "@FORM-07",
-          "checked": true
+          "name": "Form rejects Mobile with letters",
+          "tag": "@FORM-07"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak email tanpa @",
-          "tag": "@FORM-08",
-          "checked": true
+          "name": "Form rejects email without @",
+          "tag": "@FORM-08"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Gender tidak dipilih",
-          "tag": "@FORM-09",
-          "checked": true
+          "name": "Form rejects no Gender selected",
+          "tag": "@FORM-09"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak jika dikirim kosong",
-          "tag": "@FORM-10",
-          "checked": true
+          "name": "Form rejects an empty submission",
+          "tag": "@FORM-10"
         }
       ]
     },
@@ -178,205 +150,173 @@
       "entries": [
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Menambahkan banyak user sekaligus",
-          "tag": "@WEBTABLES-01",
-          "checked": true
+          "name": "Add several users at once",
+          "tag": "@WEBTABLES-01"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Menyeret kotak Drag Me ke area target",
-          "tag": "@DROPPABLE-01",
-          "checked": true
+          "name": "Drag the Drag Me box onto the drop target",
+          "tag": "@DROPPABLE-01"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 400 x 200 piksel",
-          "tag": "@RESIZABLE-01",
-          "checked": true
+          "name": "Resize the box to 400 x 200 pixels",
+          "tag": "@RESIZABLE-01"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mengisi semua field lalu submit",
-          "tag": "@FORM-01",
-          "checked": true
+          "name": "Fill in every field and submit",
+          "tag": "@FORM-01"
         }
       ]
     },
     {
-      "name": "Positif",
+      "name": "Positive",
       "entries": [
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Menambahkan banyak user sekaligus",
-          "tag": "@WEBTABLES-01",
-          "checked": true
+          "name": "Add several users at once",
+          "tag": "@WEBTABLES-01"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Mencari user yang sudah ditambahkan",
-          "tag": "@WEBTABLES-02",
-          "checked": true
+          "name": "Search for a user that was added",
+          "tag": "@WEBTABLES-02"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Menghapus user dari tabel",
-          "tag": "@WEBTABLES-03",
-          "checked": true
+          "name": "Delete a user from the table",
+          "tag": "@WEBTABLES-03"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Menyeret kotak Drag Me ke area target",
-          "tag": "@DROPPABLE-01",
-          "checked": true
+          "name": "Drag the Drag Me box onto the drop target",
+          "tag": "@DROPPABLE-01"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Area target di tab Accept menerima kotak Acceptable",
-          "tag": "@DROPPABLE-02",
-          "checked": true
+          "name": "The Accept tab target accepts the Acceptable box",
+          "tag": "@DROPPABLE-02"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 400 x 200 piksel",
-          "tag": "@RESIZABLE-01",
-          "checked": true
+          "name": "Resize the box to 400 x 200 pixels",
+          "tag": "@RESIZABLE-01"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 150 x 150 piksel",
-          "tag": "@RESIZABLE-02",
-          "checked": true
+          "name": "Resize the box to 150 x 150 pixels",
+          "tag": "@RESIZABLE-02"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Mengubah ukuran kotak menjadi 500 x 300 piksel",
-          "tag": "@RESIZABLE-03",
-          "checked": true
+          "name": "Resize the box to 500 x 300 pixels",
+          "tag": "@RESIZABLE-03"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mengisi semua field lalu submit",
-          "tag": "@FORM-01",
-          "checked": true
+          "name": "Fill in every field and submit",
+          "tag": "@FORM-01"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mengisi field wajib saja sudah cukup untuk submit",
-          "tag": "@FORM-02",
-          "checked": true
+          "name": "Required fields alone are enough to submit",
+          "tag": "@FORM-02"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Mobile lebih dari 10 digit hanya menyimpan 10 digit pertama",
-          "tag": "@FORM-03",
-          "checked": true
+          "name": "A Mobile over 10 digits keeps the first 10",
+          "tag": "@FORM-03"
         }
       ]
     },
     {
-      "name": "Negatif",
+      "name": "Negative",
       "entries": [
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Mencari user yang tidak ada di tabel",
-          "tag": "@WEBTABLES-04",
-          "checked": true
+          "name": "Search for a user that is not in the table",
+          "tag": "@WEBTABLES-04"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak email tanpa @",
-          "tag": "@WEBTABLES-05",
-          "checked": true
+          "name": "Add form rejects email without @",
+          "tag": "@WEBTABLES-05"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak First Name kosong",
-          "tag": "@WEBTABLES-06",
-          "checked": true
+          "name": "Add form rejects empty First Name",
+          "tag": "@WEBTABLES-06"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak Age berisi huruf",
-          "tag": "@WEBTABLES-07",
-          "checked": true
+          "name": "Add form rejects Age with letters",
+          "tag": "@WEBTABLES-07"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak Salary berisi huruf",
-          "tag": "@WEBTABLES-08",
-          "checked": true
+          "name": "Add form rejects Salary with letters",
+          "tag": "@WEBTABLES-08"
         },
         {
           "feature": "features/web-tables/web-tables.feature",
-          "name": "Form Add menolak isian kosong",
-          "tag": "@WEBTABLES-09",
-          "checked": true
+          "name": "Add form rejects an empty submission",
+          "tag": "@WEBTABLES-09"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Melepas kotak di luar area target",
-          "tag": "@DROPPABLE-03",
-          "checked": true
+          "name": "Drop the box outside the drop target",
+          "tag": "@DROPPABLE-03"
         },
         {
           "feature": "features/droppable/droppable.feature",
-          "name": "Area target di tab Accept menolak kotak Not Acceptable",
-          "tag": "@DROPPABLE-04",
-          "checked": true
+          "name": "The Accept tab target rejects the Not Acceptable box",
+          "tag": "@DROPPABLE-04"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Ukuran kotak tertahan di batas saat ditarik ke 600 x 400 piksel",
-          "tag": "@RESIZABLE-04",
-          "checked": true
+          "name": "The box stops at its limit when dragged to 600 x 400 pixels",
+          "tag": "@RESIZABLE-04"
         },
         {
           "feature": "features/resizable/resizable.feature",
-          "name": "Ukuran kotak tertahan di batas saat ditarik ke 100 x 100 piksel",
-          "tag": "@RESIZABLE-05",
-          "checked": true
+          "name": "The box stops at its limit when dragged to 100 x 100 pixels",
+          "tag": "@RESIZABLE-05"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak First Name kosong",
-          "tag": "@FORM-04",
-          "checked": true
+          "name": "Form rejects empty First Name",
+          "tag": "@FORM-04"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Last Name kosong",
-          "tag": "@FORM-05",
-          "checked": true
+          "name": "Form rejects empty Last Name",
+          "tag": "@FORM-05"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Mobile kurang dari 10 digit",
-          "tag": "@FORM-06",
-          "checked": true
+          "name": "Form rejects Mobile under 10 digits",
+          "tag": "@FORM-06"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Mobile berisi huruf",
-          "tag": "@FORM-07",
-          "checked": true
+          "name": "Form rejects Mobile with letters",
+          "tag": "@FORM-07"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak email tanpa @",
-          "tag": "@FORM-08",
-          "checked": true
+          "name": "Form rejects email without @",
+          "tag": "@FORM-08"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak Gender tidak dipilih",
-          "tag": "@FORM-09",
-          "checked": true
+          "name": "Form rejects no Gender selected",
+          "tag": "@FORM-09"
         },
         {
           "feature": "features/practice-form/practice-form.feature",
-          "name": "Form menolak jika dikirim kosong",
-          "tag": "@FORM-10",
-          "checked": true
+          "name": "Form rejects an empty submission",
+          "tag": "@FORM-10"
         }
       ]
     }

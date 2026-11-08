@@ -84,7 +84,7 @@ export function pick<T>(cases: Record<string, T>, name: string): T {
 
   if (!found) {
     throw new Error(
-      `Kasus "${name}" tidak ada di data test. Pilihan: ${Object.keys(cases).join(', ')}`,
+      `Case "${name}" is not in the test data. Options: ${Object.keys(cases).join(', ')}`,
     );
   }
   return found;

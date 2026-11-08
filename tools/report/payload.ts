@@ -12,6 +12,7 @@ import {
   type StepResult,
   type TestCase,
 } from './messages.ts';
+import { reasons } from './failure-message.ts';
 import type { RunInfo } from './run-info.ts';
 
 const REPORT_TITLE = 'demoqa Automation';
@@ -46,7 +47,7 @@ interface Screenshot {
   time: number;
 }
 
-export const FAILURE_SCREENSHOT = 'Gagal';
+export const FAILURE_SCREENSHOT = 'Failure';
 
 interface ReportStep {
   index: number;
@@ -76,6 +77,7 @@ interface ReportCase {
   endTime: number;
   durationMs: number;
   message: string;
+  reason: string;
   failedStep: string;
   stepCount: number;
   passedSteps: number;
@@ -488,6 +490,7 @@ function describeCase(
     endTime: run.end,
     durationMs: Math.max(0, run.end - run.start),
     message: failing?.message ?? '',
+    reason: failing?.message ? reasons(failing.message).join(' · ') : '',
     failedStep: failing ? stepLabel(failing) : '',
     stepCount: gherkinSteps.length,
     passedSteps: gherkinSteps.filter((step) => step.status === 'PASSED').length,

@@ -1,11 +1,13 @@
-export type Status =
-  | 'UNKNOWN'
-  | 'PASSED'
-  | 'SKIPPED'
-  | 'PENDING'
-  | 'UNDEFINED'
-  | 'AMBIGUOUS'
-  | 'FAILED';
+import { isAbsolute, join, relative } from 'node:path';
+
+import type {
+  Envelope,
+  Pickle,
+  TestCase,
+  TestStepResultStatus,
+} from '@cucumber/messages';
+
+export type Status = `${TestStepResultStatus}`;
 
 const RANK: Record<Status, number> = {
   UNKNOWN: 0,
@@ -27,244 +29,149 @@ export interface StepResult {
   stack?: string;
 }
 
-export interface RunListener {
-  runStarted(): void;
-  caseQueued(scenario: string): void;
-  caseStarted(scenario: string, attempt: number): void;
+export interface Listener {
+  runStarted(scenarios?: string[]): void;
+  caseStarted(id: string): void;
   stepFinished(result: StepResult): void;
   caseFinished(
-    scenario: string,
+    id: string,
     status: Status,
     duration: number,
-    willBeRetried: boolean,
+    retried: boolean,
   ): void;
   runFinished(): void;
 }
 
-interface Duration {
-  seconds: number;
-  nanos: number;
-}
-
-interface Location {
-  line: number;
-}
-
-interface GherkinNode {
-  id: string;
-  location: Location;
-  steps?: GherkinNode[];
-  examples?: { tableBody: GherkinNode[] }[];
-}
-
-interface GherkinChild {
-  background?: GherkinNode;
-  scenario?: GherkinNode;
-  rule?: { children: GherkinChild[] };
-}
-
-interface Envelope {
-  gherkinDocument?: {
-    uri: string;
-    feature?: { children: GherkinChild[] };
-  };
-  pickle?: {
-    id: string;
-    uri: string;
-    astNodeIds: string[];
-    steps: { id: string; astNodeIds: string[] }[];
-  };
-  hook?: { id: string; name?: string };
-  testCase?: {
-    id: string;
-    pickleId: string;
-    testSteps: { id: string; pickleStepId?: string; hookId?: string }[];
-  };
-  testRunStarted?: object;
-  testCaseStarted?: {
-    id: string;
-    testCaseId: string;
-    attempt: number;
-    timestamp: Duration;
-  };
-  testStepFinished?: {
-    testCaseStartedId: string;
-    testStepId: string;
-    testStepResult: {
-      status: Status;
-      duration: Duration;
-      message?: string;
-      exception?: { stackTrace?: string };
-    };
-  };
-  testCaseFinished?: {
-    testCaseStartedId: string;
-    timestamp: Duration;
-    willBeRetried: boolean;
-  };
-  testRunFinished?: object;
-}
-
-interface Target {
-  step?: string;
-  hook?: string;
-}
-
 interface Running {
   scenario: string;
-  steps: Map<string, Target>;
   status: Status;
   startedAt: number;
+  steps: Map<string, { step?: string; hook?: string }>;
 }
 
 export class RunReader {
   private readonly lines = new Map<string, number>();
+  private readonly pickles = new Map<string, Pickle>();
+  private readonly cases = new Map<string, TestCase>();
   private readonly hooks = new Map<string, string>();
-  private readonly pickles = new Map<string, NonNullable<Envelope['pickle']>>();
-  private readonly testCases = new Map<
-    string,
-    NonNullable<Envelope['testCase']>
-  >();
   private readonly running = new Map<string, Running>();
+  private planning = false;
 
-  constructor(private readonly listener: RunListener) {}
+  constructor(
+    private readonly root: string,
+    private readonly listener: Listener,
+  ) {}
 
-  read(line: string): void {
-    this.handle(JSON.parse(line) as Envelope);
-  }
-
-  private handle(envelope: Envelope): void {
-    if (envelope.gherkinDocument) {
-      this.index(envelope.gherkinDocument.feature?.children ?? []);
-    } else if (envelope.pickle) {
-      this.pickles.set(envelope.pickle.id, envelope.pickle);
-    } else if (envelope.hook) {
-      this.hooks.set(envelope.hook.id, envelope.hook.name ?? 'Hook');
-    } else if (envelope.testCase) {
-      this.testCases.set(envelope.testCase.id, envelope.testCase);
-      this.caseQueued(envelope.testCase);
-    } else if (envelope.testRunStarted) {
-      this.listener.runStarted();
-    } else if (envelope.testCaseStarted) {
-      this.caseStarted(envelope.testCaseStarted);
-    } else if (envelope.testStepFinished) {
-      this.stepFinished(envelope.testStepFinished);
-    } else if (envelope.testCaseFinished) {
-      this.caseFinished(envelope.testCaseFinished);
-    } else if (envelope.testRunFinished) {
+  accept(value: unknown): void {
+    const event = value as Envelope;
+    if (event.gherkinDocument) {
+      const visit = (value: unknown): void => {
+        if (!value || typeof value !== 'object') return;
+        const node = value as Record<string, unknown>;
+        if (typeof node.id === 'string' && node.location)
+          this.lines.set(node.id, (node.location as { line: number }).line);
+        for (const child of Object.values(node)) {
+          if (Array.isArray(child)) child.forEach(visit);
+          else if (child && typeof child === 'object') visit(child);
+        }
+      };
+      visit(event.gherkinDocument.feature);
+    }
+    if (event.pickle) this.pickles.set(event.pickle.id, event.pickle);
+    if (event.hook) this.hooks.set(event.hook.id, event.hook.name ?? 'Hook');
+    if (event.testCase) {
+      this.cases.set(event.testCase.id, event.testCase);
+    }
+    if (event.testRunStarted) this.planning = true;
+    if (event.testCaseStarted) {
+      this.startPlannedRun();
+      const started = event.testCaseStarted;
+      const testCase = this.cases.get(started.testCaseId);
+      const pickle = testCase && this.pickles.get(testCase.pickleId);
+      if (testCase && pickle) {
+        const scenario = this.scenarioId(pickle);
+        const steps = new Map<string, { step?: string; hook?: string }>();
+        for (const step of testCase.testSteps) {
+          const pickleStep = pickle.steps.find(
+            (item) => item.id === step.pickleStepId,
+          );
+          const line = pickleStep && this.lines.get(pickleStep.astNodeIds[0]);
+          steps.set(
+            step.id,
+            step.hookId
+              ? { hook: this.hooks.get(step.hookId) ?? 'Hook' }
+              : { step: line ? `${scenario}:${line}` : undefined },
+          );
+        }
+        this.running.set(started.id, {
+          scenario,
+          steps,
+          status: 'PASSED',
+          startedAt: millis(started.timestamp),
+        });
+        this.listener.caseStarted(scenario);
+      }
+    }
+    if (event.testStepFinished) {
+      const finished = event.testStepFinished;
+      const state = this.running.get(finished.testCaseStartedId);
+      const target = state?.steps.get(finished.testStepId);
+      if (state && target) {
+        const result = finished.testStepResult;
+        if (RANK[result.status] > RANK[state.status])
+          state.status = result.status;
+        this.listener.stepFinished({
+          scenario: state.scenario,
+          ...target,
+          status: result.status,
+          duration: millis(result.duration),
+          message: result.message,
+          stack: result.exception?.stackTrace ?? result.message,
+        });
+      }
+    }
+    if (event.testCaseFinished) {
+      const finished = event.testCaseFinished;
+      const state = this.running.get(finished.testCaseStartedId);
+      if (state) {
+        this.listener.caseFinished(
+          state.scenario,
+          state.status,
+          millis(finished.timestamp) - state.startedAt,
+          finished.willBeRetried,
+        );
+        this.running.delete(finished.testCaseStartedId);
+      }
+    }
+    if (event.testRunFinished) {
+      this.startPlannedRun();
       this.listener.runFinished();
     }
   }
 
-  private index(children: GherkinChild[]): void {
-    for (const child of children) {
-      for (const node of [child.background, child.scenario]) {
-        if (!node) {
-          continue;
-        }
-        this.lines.set(node.id, node.location.line);
-        for (const step of node.steps ?? []) {
-          this.lines.set(step.id, step.location.line);
-        }
-        for (const row of (node.examples ?? []).flatMap(
-          (examples) => examples.tableBody,
-        )) {
-          this.lines.set(row.id, row.location.line);
-        }
-      }
-      this.index(child.rule?.children ?? []);
-    }
-  }
-
-  private scenarioId(pickle: NonNullable<Envelope['pickle']>): string {
-    return `${pickle.uri}:${this.lines.get(pickle.astNodeIds[pickle.astNodeIds.length - 1]) ?? 1}`;
-  }
-
-  private caseQueued(testCase: NonNullable<Envelope['testCase']>): void {
-    const pickle = this.pickles.get(testCase.pickleId);
-    if (pickle) {
-      this.listener.caseQueued(this.scenarioId(pickle));
-    }
-  }
-
-  private caseStarted(started: NonNullable<Envelope['testCaseStarted']>): void {
-    const testCase = this.testCases.get(started.testCaseId);
-    const pickle = testCase && this.pickles.get(testCase.pickleId);
-    if (!testCase || !pickle) {
-      return;
-    }
-
-    const scenario = this.scenarioId(pickle);
-    const steps = new Map<string, Target>();
-    for (const testStep of testCase.testSteps) {
-      if (testStep.hookId) {
-        steps.set(testStep.id, { hook: this.hooks.get(testStep.hookId) });
-        continue;
-      }
-      const pickleStep = pickle.steps.find(
-        (candidate) => candidate.id === testStep.pickleStepId,
-      );
-      const line = pickleStep && this.lines.get(pickleStep.astNodeIds[0]);
-      steps.set(testStep.id, {
-        step: line ? `${scenario}:${line}` : undefined,
-      });
-    }
-
-    this.running.set(started.id, {
-      scenario,
-      steps,
-      status: 'PASSED',
-      startedAt: millis(started.timestamp),
+  private startPlannedRun(): void {
+    if (!this.planning) return;
+    this.planning = false;
+    const scenarios = [...this.cases.values()].flatMap((testCase) => {
+      const pickle = this.pickles.get(testCase.pickleId);
+      return pickle ? [this.scenarioId(pickle)] : [];
     });
-    this.listener.caseStarted(scenario, started.attempt);
+    this.listener.runStarted([...new Set(scenarios)]);
   }
 
-  private stepFinished(
-    finished: NonNullable<Envelope['testStepFinished']>,
-  ): void {
-    const state = this.running.get(finished.testCaseStartedId);
-    const target = state?.steps.get(finished.testStepId);
-    if (!state || !target) {
-      return;
-    }
-
-    const result = finished.testStepResult;
-    const { duration, status, message } = result;
-    const stack =
-      status === 'PASSED'
-        ? undefined
-        : (result.exception?.stackTrace ?? result.message);
-    if (RANK[status] > RANK[state.status]) {
-      state.status = status;
-    }
-    this.listener.stepFinished({
-      scenario: state.scenario,
-      step: target.step,
-      hook: target.hook,
-      status,
-      duration: millis(duration),
-      message,
-      stack,
-    });
-  }
-
-  private caseFinished(
-    finished: NonNullable<Envelope['testCaseFinished']>,
-  ): void {
-    const state = this.running.get(finished.testCaseStartedId);
-    if (!state) {
-      return;
-    }
-    this.running.delete(finished.testCaseStartedId);
-    this.listener.caseFinished(
-      state.scenario,
-      state.status,
-      millis(finished.timestamp) - state.startedAt,
-      finished.willBeRetried,
-    );
+  private scenarioId(pickle: Pickle): string {
+    const file = relative(
+      this.root,
+      isAbsolute(pickle.uri) ? pickle.uri : join(this.root, pickle.uri),
+    )
+      .split('\\')
+      .join('/');
+    const declaration = this.lines.get(pickle.astNodeIds[0]) ?? 1;
+    const row = pickle.astNodeIds[1] && this.lines.get(pickle.astNodeIds[1]);
+    return `${file}:${declaration}${row ? ':' + row : ''}`;
   }
 }
 
-function millis(duration: Duration): number {
-  return duration.seconds * 1000 + duration.nanos / 1e6;
+function millis(value: { seconds: number; nanos: number }): number {
+  return value.seconds * 1000 + value.nanos / 1e6;
 }

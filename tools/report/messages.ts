@@ -153,7 +153,7 @@ export function readEnvelopes(file: string): Envelope[] {
 
   if (corrupt) {
     console.warn(
-      `${corrupt} baris rusak di ${file} dilewati. Jangan jalankan dua run test bersamaan, karena keduanya menulis ke file yang sama.`,
+      `Skipped ${corrupt} broken line${corrupt === 1 ? '' : 's'} in ${file}. Do not run two test runs at once, because both write to the same file.`,
     );
   }
   return envelopes;

@@ -17,7 +17,7 @@ type ScreenshotMode = (typeof screenshotModes)[keyof typeof screenshotModes];
 function browserName(value = 'chromium'): BrowserName {
   if (!browsers.includes(value as BrowserName)) {
     throw new Error(
-      `BROWSER="${value}" tidak didukung, pilih salah satu: ${browsers.join(', ')}`,
+      `BROWSER="${value}" is not supported. Use one of: ${browsers.join(', ')}`,
     );
   }
   return value as BrowserName;
@@ -29,7 +29,7 @@ function screenshotMode(value = 'expected'): ScreenshotMode {
 
   if (!mode) {
     throw new Error(
-      `STEP_SCREENSHOT="${value}" tidak didukung, pilih salah satu: ${Object.keys(screenshotModes).join(', ')}`,
+      `STEP_SCREENSHOT="${value}" is not supported. Use one of: ${Object.keys(screenshotModes).join(', ')}`,
     );
   }
   return mode;

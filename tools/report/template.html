@@ -14,6 +14,7 @@
         --rule: #edf0f5;
         --text: #0f172a;
         --muted: #586377;
+        --control: #7a8194;
         --track: #e6eaf1;
 
         --navy: #0f1e45;
@@ -75,6 +76,14 @@
       :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition: none !important;
+        }
       }
 
       .page {
@@ -268,7 +277,7 @@
       }
       .btn-ghost {
         background: var(--card);
-        border-color: var(--border);
+        border-color: var(--control);
         color: var(--neutral-ink);
       }
       .btn-ghost:hover {
@@ -429,7 +438,6 @@
       .attention-error {
         color: var(--fail-ink);
         display: block;
-        font-family: var(--mono);
         font-size: 12.5px;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -672,14 +680,22 @@
       }
 
       .toolbar {
-        align-items: center;
+        align-items: flex-end;
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
       }
+      .toolbar-field {
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        font-weight: 650;
+        gap: 4px;
+      }
       .field {
         background: var(--subtle);
-        border: 1px solid var(--border);
+        border: 1px solid var(--control);
         border-radius: 10px;
         color: var(--text);
         font-family: inherit;
@@ -1346,14 +1362,18 @@
         .toolbar {
           width: 100%;
         }
-        .toolbar .field,
+        .toolbar .toolbar-field,
         .toolbar .btn {
           flex: 1 1 140px;
         }
-        input.field {
+        .toolbar .toolbar-search {
           flex-basis: 100%;
-          min-width: 0;
+        }
+        .toolbar-field .field {
           width: 100%;
+        }
+        input.field {
+          min-width: 0;
         }
 
         .case-body {
@@ -1577,29 +1597,28 @@
           <div class="section-head">
             <h2>Scenarios &amp; Steps</h2>
             <div class="toolbar">
-              <input
-                class="field"
-                type="search"
-                id="case-search"
-                placeholder="Search scenario, tag, or step"
-                aria-label="Search scenarios"
-              />
-              <select
-                class="field"
-                id="feature-filter"
-                aria-label="Filter by feature"
-                hidden
-              ></select>
-              <select
-                class="field"
-                id="case-filter"
-                aria-label="Filter by status"
-              >
-                <option value="ALL">All statuses</option>
-                <option value="PASSED">Passed</option>
-                <option value="FAILED">Failed</option>
-                <option value="SKIPPED">Skipped</option>
-              </select>
+              <label class="toolbar-field toolbar-search">
+                <span>Search</span>
+                <input
+                  class="field"
+                  type="search"
+                  id="case-search"
+                  placeholder="Scenario, tag, or step"
+                />
+              </label>
+              <label class="toolbar-field" id="feature-filter-field" hidden>
+                <span>Feature</span>
+                <select class="field" id="feature-filter" hidden></select>
+              </label>
+              <label class="toolbar-field">
+                <span>Status</span>
+                <select class="field" id="case-filter">
+                  <option value="ALL">All statuses</option>
+                  <option value="PASSED">Passed</option>
+                  <option value="FAILED">Failed</option>
+                  <option value="SKIPPED">Skipped</option>
+                </select>
+              </label>
               <button class="btn btn-ghost" type="button" id="expand-all">
                 Expand all
               </button>
@@ -1647,15 +1666,14 @@
           <div class="section-head">
             <h2>Errors &amp; Warnings</h2>
             <div class="toolbar">
-              <select
-                class="field"
-                id="log-filter"
-                aria-label="Filter by level"
-              >
-                <option value="ERRORS">Errors &amp; failures</option>
-                <option value="WARNING">Warnings</option>
-                <option value="ALL">All levels</option>
-              </select>
+              <label class="toolbar-field">
+                <span>Level</span>
+                <select class="field" id="log-filter">
+                  <option value="ERRORS">Errors &amp; failures</option>
+                  <option value="WARNING">Warnings</option>
+                  <option value="ALL">All levels</option>
+                </select>
+              </label>
             </div>
           </div>
           <div id="anomalies"></div>
@@ -2137,7 +2155,9 @@
                     '</span>'
                   : '') +
                 '<span class="attention-error">' +
-                escapeHtml(item.message || 'Failed without a message') +
+                escapeHtml(
+                  item.reason || item.message || 'Failed without a message',
+                ) +
                 '</span></span>' +
                 '<span class="attention-open">View details</span>' +
                 '</button>'
@@ -2418,7 +2438,7 @@
               'Stopped at “' +
               (item.failedStep || 'an unknown step') +
               '”: ' +
-              (item.message || 'no error message')
+              (item.reason || item.message || 'no error message')
             );
           }
           var skippedAt = item.steps.filter(function (step) {
@@ -2606,6 +2626,7 @@
               })
               .join('');
           field.hidden = false;
+          el('feature-filter-field').hidden = false;
         }
 
         function filterCases() {

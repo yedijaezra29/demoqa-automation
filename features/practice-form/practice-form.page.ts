@@ -86,15 +86,19 @@ export class PracticeFormPage {
   async verifyConfirmation(expected: Record<string, string>): Promise<void> {
     const popup = this.locators.confirmation;
 
-    await UIAssert.visible(popup, 'Popup konfirmasi');
-    await UIAssert.css(popup, 'opacity', '1', 'Popup konfirmasi');
-    await UIAssert.containsText(popup, CONFIRMATION_TITLE, 'Popup konfirmasi');
+    await UIAssert.visible(popup, 'Confirmation popup');
+    await UIAssert.css(popup, 'opacity', '1', 'Confirmation popup');
+    await UIAssert.containsText(
+      popup,
+      CONFIRMATION_TITLE,
+      'Confirmation popup',
+    );
 
     for (const [label, value] of Object.entries(expected)) {
       await UIAssert.text(
         this.locators.confirmationValue(label),
         value,
-        `Nilai ${label} di popup konfirmasi`,
+        `${label} value in the confirmation popup`,
       );
     }
   }
@@ -108,8 +112,8 @@ export class PracticeFormPage {
         `Field ${field}`,
       );
     }
-    await UIAssert.attached(this.locators.invalidFields, 'Field yang ditolak');
-    await UIAssert.hidden(this.locators.confirmation, 'Popup konfirmasi');
+    await UIAssert.attached(this.locators.invalidFields, 'Rejected fields');
+    await UIAssert.hidden(this.locators.confirmation, 'Confirmation popup');
   }
 
   private validationMark(field: RequiredField): Locator {

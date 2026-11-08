@@ -2,64 +2,64 @@
 Feature: Student Registration Form
 
   Background:
-    Given user membuka halaman Student Registration Form
+    Given the user opens the Student Registration Form page
 
   @FORM-01 @positive
-  Scenario: Mengisi semua field lalu submit
-    When user mengisi semua field dengan data student
-    And user menekan tombol Submit
-    Then popup konfirmasi menampilkan semua data student
+  Scenario: Fill in every field and submit
+    When the user fills in every field with the student data
+    And the user clicks Submit
+    Then the confirmation popup shows all the student data
 
   @FORM-02 @positive
-  Scenario: Mengisi field wajib saja sudah cukup untuk submit
-    When user hanya mengisi field wajib
-    And user menekan tombol Submit
-    Then popup konfirmasi hanya menampilkan data field wajib
+  Scenario: Required fields alone are enough to submit
+    When the user fills in only the required fields
+    And the user clicks Submit
+    Then the confirmation popup shows only the required field data
 
   @FORM-03 @positive
-  Scenario: Mobile lebih dari 10 digit hanya menyimpan 10 digit pertama
-    When user mengisi Mobile dengan lebih dari 10 digit
-    Then field Mobile hanya menyimpan 10 digit pertama
-    When user menekan tombol Submit
-    Then popup konfirmasi menampilkan Mobile 10 digit tersebut
+  Scenario: A Mobile over 10 digits keeps the first 10
+    When the user types more than 10 digits into Mobile
+    Then the Mobile field keeps only the first 10 digits
+    When the user clicks Submit
+    Then the confirmation popup shows those 10 Mobile digits
 
   @negative
-  Scenario Outline: Form menolak <kasus>
-    When user mengisi field wajib dengan "<kasus>"
-    And user menekan tombol Submit
-    Then form menolak isian tersebut
+  Scenario Outline: Form rejects <case>
+    When the user fills in the required fields but with "<case>"
+    And the user clicks Submit
+    Then the form rejects that input
 
     @FORM-04
     Examples:
-      | kasus             |
-      | First Name kosong |
+      | case             |
+      | empty First Name |
 
     @FORM-05
     Examples:
-      | kasus            |
-      | Last Name kosong |
+      | case            |
+      | empty Last Name |
 
     @FORM-06
     Examples:
-      | kasus                       |
-      | Mobile kurang dari 10 digit |
+      | case                   |
+      | Mobile under 10 digits |
 
     @FORM-07
     Examples:
-      | kasus               |
-      | Mobile berisi huruf |
+      | case                |
+      | Mobile with letters |
 
     @FORM-08
     Examples:
-      | kasus         |
-      | email tanpa @ |
+      | case            |
+      | email without @ |
 
     @FORM-09
     Examples:
-      | kasus                |
-      | Gender tidak dipilih |
+      | case               |
+      | no Gender selected |
 
   @FORM-10 @negative
-  Scenario: Form menolak jika dikirim kosong
-    When user menekan tombol Submit
-    Then form menolak semua field wajib yang kosong
+  Scenario: Form rejects an empty submission
+    When the user clicks Submit
+    Then the form rejects every empty required field

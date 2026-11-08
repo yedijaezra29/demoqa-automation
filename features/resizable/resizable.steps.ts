@@ -9,12 +9,12 @@ const resizablePage = (world: TestWorld): ResizablePage =>
 
 const sizeCase = (name: string) => pick(testData.resizable().sizes, name);
 
-Given('user membuka halaman Resizable', async function (this: TestWorld) {
+Given('the user opens the Resizable page', async function (this: TestWorld) {
   await resizablePage(this).open();
 });
 
 When(
-  'user menarik sudut kotak sampai {string} piksel',
+  'the user drags the box corner to {string} pixels',
   async function (this: TestWorld, size: string) {
     this.resizeCase = size;
     await resizablePage(this).resizeTo(sizeCase(size).drag);
@@ -22,7 +22,7 @@ When(
 );
 
 Then(
-  /^ukuran kotak (?:sesuai yang diharapkan|tertahan di batas yang diizinkan)$/,
+  /^the box (?:has the expected size|size stops at the allowed limit)$/,
   async function (this: TestWorld) {
     await resizablePage(this).verifySize(sizeCase(this.resizeCase).expected);
   },

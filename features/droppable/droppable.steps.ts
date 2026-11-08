@@ -9,7 +9,7 @@ const droppablePage = (world: TestWorld): DroppablePage =>
   new DroppablePage(world.page, world.droppableTab);
 
 Given(
-  'user membuka tab {string} di halaman Droppable',
+  'the user opens the {string} tab on the Droppable page',
   async function (this: TestWorld, tab: DroppableTab) {
     this.droppableTab = tab;
     await droppablePage(this).open();
@@ -17,23 +17,23 @@ Given(
 );
 
 When(
-  'user menyeret kotak {string} ke area target',
+  'the user drags the {string} box onto the drop target',
   async function (this: TestWorld, box: string) {
     await droppablePage(this).dragIntoDropBox(box);
   },
 );
 
 When(
-  'user menyeret kotak {string} lalu melepasnya di luar area target',
+  'the user drags the {string} box and drops it outside the drop target',
   async function (this: TestWorld, box: string) {
     await droppablePage(this).dragOutsideDropBox(box);
   },
 );
 
-Then('area target menerima kotak tersebut', async function (this: TestWorld) {
+Then('the drop target accepts the box', async function (this: TestWorld) {
   await droppablePage(this).verifyBoxAccepted(testData.droppable());
 });
 
-Then('area target tetap kosong', async function (this: TestWorld) {
+Then('the drop target stays empty', async function (this: TestWorld) {
   await droppablePage(this).verifyBoxNotAccepted(testData.droppable());
 });

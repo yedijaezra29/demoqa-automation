@@ -8,14 +8,14 @@ const practiceFormPage = (world: TestWorld): PracticeFormPage =>
   new PracticeFormPage(world.page);
 
 Given(
-  'user membuka halaman Student Registration Form',
+  'the user opens the Student Registration Form page',
   async function (this: TestWorld) {
     await practiceFormPage(this).open();
   },
 );
 
 When(
-  'user mengisi semua field dengan data student',
+  'the user fills in every field with the student data',
   async function (this: TestWorld) {
     const { student } = testData.practiceForm();
 
@@ -26,14 +26,17 @@ When(
   },
 );
 
-When('user hanya mengisi field wajib', async function (this: TestWorld) {
-  await practiceFormPage(this).fillRequiredFields(
-    testData.practiceForm().student,
-  );
-});
+When(
+  'the user fills in only the required fields',
+  async function (this: TestWorld) {
+    await practiceFormPage(this).fillRequiredFields(
+      testData.practiceForm().student,
+    );
+  },
+);
 
 When(
-  'user mengisi Mobile dengan lebih dari 10 digit',
+  'the user types more than 10 digits into Mobile',
   async function (this: TestWorld) {
     const { student, longMobile } = testData.practiceForm();
 
@@ -45,7 +48,7 @@ When(
 );
 
 When(
-  'user mengisi field wajib dengan {string}',
+  'the user fills in the required fields but with {string}',
   async function (this: TestWorld, caseName: string) {
     const data = testData.practiceForm();
     const invalid = pick(data.invalidInputs, caseName);
@@ -55,12 +58,12 @@ When(
   },
 );
 
-When('user menekan tombol Submit', async function (this: TestWorld) {
+When('the user clicks Submit', async function (this: TestWorld) {
   await practiceFormPage(this).submit();
 });
 
 Then(
-  'field Mobile hanya menyimpan 10 digit pertama',
+  'the Mobile field keeps only the first 10 digits',
   async function (this: TestWorld) {
     await practiceFormPage(this).verifyFieldValue(
       'Mobile',
@@ -70,7 +73,7 @@ Then(
 );
 
 Then(
-  'popup konfirmasi menampilkan semua data student',
+  'the confirmation popup shows all the student data',
   async function (this: TestWorld) {
     await practiceFormPage(this).verifyConfirmation(
       testData.practiceForm().confirmation,
@@ -79,7 +82,7 @@ Then(
 );
 
 Then(
-  'popup konfirmasi hanya menampilkan data field wajib',
+  'the confirmation popup shows only the required field data',
   async function (this: TestWorld) {
     await practiceFormPage(this).verifyConfirmation(
       testData.practiceForm().requiredOnlyConfirmation,
@@ -88,7 +91,7 @@ Then(
 );
 
 Then(
-  'popup konfirmasi menampilkan Mobile 10 digit tersebut',
+  'the confirmation popup shows those 10 Mobile digits',
   async function (this: TestWorld) {
     await practiceFormPage(this).verifyConfirmation({
       Mobile: testData.practiceForm().longMobile.saved,
@@ -96,14 +99,14 @@ Then(
   },
 );
 
-Then('form menolak isian tersebut', async function (this: TestWorld) {
+Then('the form rejects that input', async function (this: TestWorld) {
   await practiceFormPage(this).verifyRejected(
     this.rejectedFormField ? [this.rejectedFormField] : [],
   );
 });
 
 Then(
-  'form menolak semua field wajib yang kosong',
+  'the form rejects every empty required field',
   async function (this: TestWorld) {
     await practiceFormPage(this).verifyRejected(
       testData.practiceForm().requiredFields,

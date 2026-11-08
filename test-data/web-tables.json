@@ -53,12 +53,12 @@
     "keyword": "Lestari",
     "expectedEmail": "dewi.lestari@example.com"
   },
-  "searchWithoutResult": "tidak-ada-di-tabel",
+  "searchWithoutResult": "not-in-the-table",
   "userToDelete": "alden@example.com",
   "invalidInputs": {
-    "email tanpa @": { "field": "Email", "value": "rina.example.com" },
-    "First Name kosong": { "field": "First Name", "value": "" },
-    "Age berisi huruf": { "field": "Age", "value": "ab" },
-    "Salary berisi huruf": { "field": "Salary", "value": "sejuta" }
+    "email without @": { "field": "Email", "value": "rina.example.com" },
+    "empty First Name": { "field": "First Name", "value": "" },
+    "Age with letters": { "field": "Age", "value": "ab" },
+    "Salary with letters": { "field": "Salary", "value": "sejuta" }
   }
 }

@@ -17,6 +17,7 @@ import {
 } from '@cucumber/messages';
 
 import { reasons } from './failure-message.ts';
+import { VSCodeProblems } from './vscode-problems.ts';
 
 const STATUS_RANK: Record<TestStepResultStatus, number> = {
   [TestStepResultStatus.UNKNOWN]: 0,
@@ -29,13 +30,13 @@ const STATUS_RANK: Record<TestStepResultStatus, number> = {
 };
 
 const STATUS_LABEL: Record<TestStepResultStatus, string> = {
-  [TestStepResultStatus.UNKNOWN]: 'TIDAK DIKETAHUI',
-  [TestStepResultStatus.PASSED]: 'LOLOS',
-  [TestStepResultStatus.SKIPPED]: 'DILEWATI',
-  [TestStepResultStatus.PENDING]: 'BELUM DIBUAT',
-  [TestStepResultStatus.UNDEFINED]: 'STEP BELUM ADA',
-  [TestStepResultStatus.AMBIGUOUS]: 'STEP GANDA',
-  [TestStepResultStatus.FAILED]: 'GAGAL',
+  [TestStepResultStatus.UNKNOWN]: 'UNKNOWN',
+  [TestStepResultStatus.PASSED]: 'PASSED',
+  [TestStepResultStatus.SKIPPED]: 'SKIPPED',
+  [TestStepResultStatus.PENDING]: 'PENDING',
+  [TestStepResultStatus.UNDEFINED]: 'UNDEFINED',
+  [TestStepResultStatus.AMBIGUOUS]: 'AMBIGUOUS',
+  [TestStepResultStatus.FAILED]: 'FAILED',
 };
 
 const STEP_ICON: Record<TestStepResultStatus, string> = {
@@ -59,6 +60,7 @@ interface CaseState {
   number: number;
   attempt: number;
   lines: string[];
+  notRun: number;
 }
 
 interface Failure {
@@ -69,7 +71,7 @@ interface Failure {
 
 export default class ProgressFormatter extends Formatter {
   static readonly documentation =
-    'Progress per skenario dan step dalam bahasa biasa, dengan lokasi gagal yang bisa di-cmd+klik di VS Code';
+    'One line per scenario, failures in plain words, and failure locations you can cmd+click in VS Code';
 
   private readonly stepLines = new Map<string, number>();
   private readonly stepKeywords = new Map<string, string>();
@@ -87,9 +89,13 @@ export default class ProgressFormatter extends Formatter {
   private readonly colored: boolean;
   private readonly detail = process.env.PROGRESS === 'detail';
   private readonly live: boolean;
+  private readonly vscodeProblems?: VSCodeProblems;
 
   constructor(options: IFormatterOptions) {
     super(options);
+    if (process.env.VSCODE_PROBLEMS === '1') {
+      this.vscodeProblems = new VSCodeProblems(options.cwd);
+    }
     this.colored = this.colorFns.location('x') !== 'x';
     this.live =
       !this.detail && (this.stream as WriteStream | undefined)?.isTTY === true;
@@ -99,6 +105,7 @@ export default class ProgressFormatter extends Formatter {
   }
 
   private onEnvelope(envelope: Envelope): void {
+    const problems = this.vscodeProblems?.accept(envelope) ?? [];
     if (envelope.gherkinDocument) {
       this.indexSteps(envelope.gherkinDocument);
     } else if (envelope.pickle) {
@@ -123,6 +130,7 @@ export default class ProgressFormatter extends Formatter {
     } else if (envelope.testRunFinished) {
       this.onRunFinished(envelope.testRunFinished.timestamp);
     }
+    for (const problem of problems) this.log(`${problem}\n`);
   }
 
   private indexSteps(document: GherkinDocument): void {
@@ -172,6 +180,7 @@ export default class ProgressFormatter extends Formatter {
       number: this.started,
       attempt: started.attempt,
       lines: [],
+      notRun: 0,
     });
 
     if (this.detail) {
@@ -200,7 +209,7 @@ export default class ProgressFormatter extends Formatter {
 
     const { status, message } = finished.testStepResult;
     const seconds = this.dim(this.seconds(finished.testStepResult.duration));
-    const color = this.colorFns.forStatus(status);
+    const color = this.statusColor(status);
 
     if (STATUS_RANK[status] > STATUS_RANK[state.status]) {
       state.status = status;
@@ -237,10 +246,15 @@ export default class ProgressFormatter extends Formatter {
       : this.path(state.pickle.uri);
 
     if (status === TestStepResultStatus.SKIPPED) {
-      this.write(
-        state,
-        `  ${this.dim(`${STEP_ICON[status]} ${keyword} ${text}  tidak dijalankan`)}\n`,
-      );
+      state.notRun += 1;
+      if (this.detail) {
+        this.log(
+          `  ${this.dim(`${STEP_ICON[status]} ${keyword} ${text}  not run`)}\n`,
+        );
+      }
+      return;
+    }
+    if (status === TestStepResultStatus.PASSED && !this.detail) {
       return;
     }
 
@@ -253,13 +267,13 @@ export default class ProgressFormatter extends Formatter {
     if (status === TestStepResultStatus.UNDEFINED) {
       this.logDetail(
         state,
-        'Step ini belum punya step definition',
+        'This step has no step definition',
         featureLocation,
       );
     } else if (status === TestStepResultStatus.AMBIGUOUS) {
       this.logDetail(
         state,
-        'Step ini cocok dengan lebih dari satu step definition',
+        'This step matches more than one step definition',
         featureLocation,
       );
     } else if (status === TestStepResultStatus.FAILED) {
@@ -284,9 +298,9 @@ export default class ProgressFormatter extends Formatter {
       seconds: (this.millis(finished.timestamp) - state.startedAt) / 1000,
       nanos: 0,
     });
-    const color = this.colorFns.forStatus(state.status);
+    const color = this.statusColor(state.status);
     const label = finished.willBeRetried
-      ? `${STATUS_LABEL[state.status]}, akan diulang`
+      ? `${STATUS_LABEL[state.status]}, will retry`
       : this.bold(STATUS_LABEL[state.status]);
 
     if (this.detail) {
@@ -295,10 +309,15 @@ export default class ProgressFormatter extends Formatter {
       const problem =
         STATUS_RANK[state.status] > STATUS_RANK[TestStepResultStatus.SKIPPED];
       this.log(
-        `${this.live ? '\r\u001b[2K' : ''}${color(STEP_ICON[state.status])} ${this.dim(this.counter(state.number))} ${this.title(state.pickle, state.attempt)}  ${this.dim(duration)}${finished.willBeRetried ? `  ${color('akan diulang')}` : ''}\n`,
+        `${this.live ? '\r\u001b[2K' : ''}${color(`${STEP_ICON[state.status]} ${STATUS_LABEL[state.status]}`)} ${this.dim(this.counter(state.number))} ${this.title(state.pickle, state.attempt)}  ${this.dim(duration)}${finished.willBeRetried ? `  ${color('will retry')}` : ''}\n`,
       );
       if (problem) {
         this.log(state.lines.join(''));
+        if (state.notRun > 0) {
+          this.log(
+            `  ${this.dim(`○ ${state.notRun} later step${state.notRun === 1 ? '' : 's'} not run`)}\n`,
+          );
+        }
       }
     }
 
@@ -323,7 +342,7 @@ export default class ProgressFormatter extends Formatter {
     const counts = [...this.totals.entries()]
       .sort(([a], [b]) => STATUS_RANK[a] - STATUS_RANK[b])
       .map(([status, count]) =>
-        this.colorFns.forStatus(status)(`${count} ${STATUS_LABEL[status]}`),
+        this.statusColor(status)(`${count} ${STATUS_LABEL[status]}`),
       )
       .join(', ');
     const total = [...this.totals.values()].reduce(
@@ -333,14 +352,14 @@ export default class ProgressFormatter extends Formatter {
 
     this.log(`\n${'─'.repeat(60)}\n`);
     this.log(
-      `Selesai: ${total} skenario dalam ${minutes} mnt ${seconds} dtk. ${counts}\n`,
+      `Done: ${total} scenario${total === 1 ? '' : 's'} in ${minutes} min ${seconds} s. ${counts}\n`,
     );
 
     if (this.failures.length > 0) {
-      this.log('\nYang perlu dicek:\n');
+      this.log('\nCheck these:\n');
       for (const failure of this.failures) {
         this.log(
-          `  ${this.colorFns.forStatus(TestStepResultStatus.FAILED)('✘')} ${failure.tc ? `${this.bold(failure.tc)}  ` : ''}${failure.name}\n      ${this.colorFns.location(failure.location)}\n`,
+          `  ${this.statusColor(TestStepResultStatus.FAILED)('✘')} ${failure.tc ? `${this.bold(failure.tc)}  ` : ''}${failure.name}\n      ${this.colorFns.location(failure.location)}\n`,
         );
       }
     }
@@ -354,6 +373,14 @@ export default class ProgressFormatter extends Formatter {
     }
   }
 
+  private statusColor(status: TestStepResultStatus): (text: string) => string {
+    return this.colorFns.forStatus(
+      status === TestStepResultStatus.SKIPPED
+        ? TestStepResultStatus.PENDING
+        : status,
+    );
+  }
+
   private label(name: string): string {
     return name.padEnd(12);
   }
@@ -364,7 +391,7 @@ export default class ProgressFormatter extends Formatter {
 
   private title(pickle: Pickle, attempt: number): string {
     const tc = this.tcTag(pickle);
-    return `${tc ? `${this.bold(tc)}  ` : ''}${pickle.name}${attempt > 0 ? this.dim(` (ulang ke-${attempt})`) : ''}`;
+    return `${tc ? `${this.bold(tc)}  ` : ''}${pickle.name}${attempt > 0 ? this.dim(` (retry ${attempt})`) : ''}`;
   }
 
   private logProblem(
@@ -374,16 +401,16 @@ export default class ProgressFormatter extends Formatter {
     stepDefinitionId?: string,
     hookLocation?: string,
   ): void {
-    const failed = this.colorFns.forStatus(TestStepResultStatus.FAILED);
-    const passed = this.colorFns.forStatus(TestStepResultStatus.PASSED);
+    const failed = this.statusColor(TestStepResultStatus.FAILED);
+    const passed = this.statusColor(TestStepResultStatus.PASSED);
     const [headline, ...details] = reasons(message);
     this.write(state, `      ${failed(headline)}\n`);
     for (const detail of details) {
       const [, label, value] = /^(\w+:)\s+(.*)$/s.exec(detail) ?? [];
       const paint =
-        label === 'Seharusnya:'
+        label === 'Expected:'
           ? passed
-          : label === 'Tertulis:'
+          : label === 'Actual:'
             ? failed
             : (text: string) => this.dim(text);
       this.write(
@@ -396,7 +423,7 @@ export default class ProgressFormatter extends Formatter {
     if (location) {
       this.write(
         state,
-        `      ${this.label('Skenario:')}${this.colorFns.location(location)}\n`,
+        `      ${this.label('Scenario:')}${this.colorFns.location(location)}\n`,
       );
     }
 
@@ -411,7 +438,7 @@ export default class ProgressFormatter extends Formatter {
     if (code) {
       this.write(
         state,
-        `      ${this.label('Kode:')}${this.colorFns.location(code)}\n`,
+        `      ${this.label('Code:')}${this.colorFns.location(code)}\n`,
       );
     }
     if (step && step !== code) {
@@ -431,7 +458,7 @@ export default class ProgressFormatter extends Formatter {
   private logDetail(state: CaseState, reason: string, location: string): void {
     this.write(
       state,
-      `      ${reason}\n      ${this.label('Skenario:')}${this.colorFns.location(location)}\n`,
+      `      ${reason}\n      ${this.label('Scenario:')}${this.colorFns.location(location)}\n`,
     );
   }
 
@@ -442,7 +469,7 @@ export default class ProgressFormatter extends Formatter {
         continue;
       }
       const file = this.path(frame[1]);
-      // Skip the shared core layer so Kode points at the page object that made the call.
+      // Skip the shared core layer so Code points at the page object that made the call.
       if (
         !file.startsWith('.') &&
         !file.includes('node_modules') &&
@@ -484,7 +511,7 @@ export default class ProgressFormatter extends Formatter {
 
   private seconds(duration: { seconds: number; nanos: number }): string {
     const total = duration.seconds + duration.nanos / 1e9;
-    return `${total.toFixed(1).replace('.', ',')} dtk`;
+    return `${total.toFixed(1)}s`;
   }
 
   private millis(timestamp: Timestamp): number {

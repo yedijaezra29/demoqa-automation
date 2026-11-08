@@ -48,12 +48,12 @@ export class DroppablePage {
     await UIAssert.text(
       this.locators.dropBox,
       expected.acceptedText,
-      `Area target di tab ${this.tab}`,
+      `Drop target on the ${this.tab} tab`,
     );
     await UIAssert.className(
       this.locators.dropBox,
       ACCEPTED_CLASS,
-      `Area target di tab ${this.tab}`,
+      `Drop target on the ${this.tab} tab`,
     );
   }
 
@@ -61,12 +61,12 @@ export class DroppablePage {
     await UIAssert.text(
       this.locators.dropBox,
       expected.emptyText[this.tab],
-      `Area target di tab ${this.tab}`,
+      `Drop target on the ${this.tab} tab`,
     );
     await UIAssert.notClassName(
       this.locators.dropBox,
       ACCEPTED_CLASS,
-      `Area target di tab ${this.tab}`,
+      `Drop target on the ${this.tab} tab`,
     );
   }
 }

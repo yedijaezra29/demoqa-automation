@@ -1,741 +1,482 @@
-import {
-  closeSync,
-  existsSync,
-  fstatSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  readSync,
-  unwatchFile,
-  watchFile,
-  writeFileSync,
-} from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { StringDecoder } from 'node:string_decoder';
-
 import * as vscode from 'vscode';
+import { existsSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { reasons } from '../../report/failure-message.ts';
-import { parseFeature, type ParsedScenario } from './gherkin';
+import { catalog, scenarios, type TestNode } from './catalog.ts';
+import { commandFor, inDirectory, validTagInput } from './commands.ts';
+import { fileHolders, IDLE_MS } from './holders.ts';
 import {
   RunReader,
-  type RunListener,
+  type Listener,
   type Status,
   type StepResult,
-} from './messages';
-import { ORDER_FILE } from './order-plugin';
-import { registerSuites, type ScenarioRef } from './suites';
-
-const TC_TAG = /^@[A-Z][A-Z0-9]*-\d+(_\d+)?$/;
-const SAFE_TAG = /^@[\w\-.]+$/;
-const TAG_EXPRESSION = /^[@\w\-()\s]+$/;
-const TAIL = 64;
-const WINDOWS = process.platform === 'win32';
-const FEATURES = 'features/**/*.feature';
-const CHUNK = 4 * 1024 * 1024;
-const FRAME = /^\s*at (?:(.*?) \()?(.+?):(\d+):(\d+)\)?$/;
-const INTERNAL_FRAME = /\(node:|at node:|node_modules[\\/]/;
+} from './messages.ts';
+import { NdjsonTail } from './tail.ts';
 
 interface Failure {
   text: string;
+  item: vscode.TestItem;
   stack?: string;
-  range?: vscode.Range;
 }
 
-interface ItemInfo {
-  tag?: string;
-  filter?: string;
-  featureTag?: string;
-  names: string[];
-}
-
-export function activate(context: vscode.ExtensionContext): void {
-  const folder = vscode.workspace.workspaceFolders?.[0];
-  if (!folder) {
-    return;
-  }
-  const root = folder.uri.fsPath;
-  if (!existsSync(join(root, 'tests'))) {
-    return;
-  }
-  void vscode.commands.executeCommand(
-    'setContext',
-    'demoqaTests.enabled',
-    true,
-  );
-  const controller = vscode.tests.createTestController(
-    'demoqaTests',
-    'Demoqa Tests',
-  );
-  const info = new WeakMap<vscode.TestItem, ItemInfo>();
-  const reporter = new Reporter(controller, root);
-  let busyTerminal: vscode.Terminal | undefined;
-  let ownTerminal: vscode.Terminal | undefined;
-  let suiteOrder: string[] | undefined;
-
-  const loadFile = (uri: vscode.Uri): void => {
-    const path = relativePath(uri);
-    const feature = parseFeature(readFileSync(uri.fsPath, 'utf8'));
-    if (!feature) {
-      controller.items.delete(path);
-      return;
-    }
-
-    const featureItem = controller.createTestItem(path, feature.name, uri);
-    featureItem.range = lineRange(feature.line);
-    featureItem.description = path;
-    info.set(featureItem, {
-      tag: safeTag(feature.tags.at(-1)),
-      featureTag: safeTag(feature.tags.at(-1)),
-      names: feature.scenarios.map((scenario) => scenario.name),
-    });
-    featureItem.children.replace(
-      feature.scenarios.map((scenario) =>
-        scenarioItem(
-          scenario,
-          path,
-          uri,
-          safeTag(feature.tags.at(-1)),
-          twinFilter(scenario, feature.scenarios),
-        ),
-      ),
-    );
-    controller.items.add(featureItem);
-  };
-
-  const scenarioItem = (
-    scenario: ParsedScenario,
-    path: string,
-    uri: vscode.Uri,
-    featureTag: string | undefined,
-    filter: string | undefined,
-  ): vscode.TestItem => {
-    const id = `${path}:${scenario.line}`;
-    const tag = scenario.tags.find((name) => TC_TAG.test(name));
-    const item = controller.createTestItem(
-      id,
-      tag ? `${tag.slice(1)}  ${scenario.name}` : scenario.name,
-      uri,
-    );
-    item.range = lineRange(scenario.line);
-    info.set(item, {
-      tag,
-      filter,
-      featureTag,
-      names: [scenario.name],
-    });
-    item.children.replace(
-      scenario.steps.map((step) => {
-        const child = controller.createTestItem(
-          `${id}:${step.line}`,
-          step.text,
-          uri,
-        );
-        child.range = lineRange(step.line);
-        return child;
-      }),
-    );
-    return item;
-  };
-
-  const loadAll = async (): Promise<void> => {
-    const files = await vscode.workspace.findFiles(FEATURES);
-    const paths = new Set(files.map(relativePath));
-    controller.items.forEach((item) => {
-      if (!paths.has(item.id)) {
-        controller.items.delete(item.id);
-      }
-    });
-    files.sort((a, b) => a.fsPath.localeCompare(b.fsPath)).forEach(loadFile);
-  };
-
-  const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(folder, FEATURES),
-  );
-  watcher.onDidCreate(loadFile);
-  watcher.onDidChange(loadFile);
-  watcher.onDidDelete((uri) => controller.items.delete(relativePath(uri)));
-
-  const ended = vscode.window.onDidEndTerminalShellExecution((event) => {
-    if (event.terminal === busyTerminal) {
-      busyTerminal = undefined;
-      setTimeout(() => reporter.finish(), 1000);
-    }
-  });
-  const closed = vscode.window.onDidCloseTerminal((terminal) => {
-    if (terminal === busyTerminal) {
-      busyTerminal = undefined;
-      reporter.finish();
-    }
-  });
-
-  controller.refreshHandler = loadAll;
-
-  const profile = controller.createRunProfile(
-    'Jalankan',
-    vscode.TestRunProfileKind.Run,
-    async (request, token) => {
-      const order = suiteOrder;
-      suiteOrder = undefined;
-      if (reporter.busy() || busyTerminal) {
-        const answer = await vscode.window.showWarningMessage(
-          'Masih ada run yang berjalan',
-          {
-            modal: true,
-            detail:
-              'Dua run bersamaan menulis ke reports/messages.ndjson yang sama. Tunggu run sebelumnya selesai atau hentikan dulu dengan tombol Stop.',
-          },
-          'Tetap jalankan',
-        );
-        if (answer !== 'Tetap jalankan') {
-          return;
-        }
-        reporter.detach();
-      }
-
-      const selected: vscode.TestItem[] = [];
-      for (const item of request.include ?? []) {
-        const target = info.has(item) ? item : item.parent;
-        if (target && !selected.includes(target)) {
-          selected.push(target);
-        }
-      }
-
-      const configured = vscode.workspace
-        .getConfiguration('demoqaTests')
-        .get<string>('runCommand', 'npm run test:raw');
-      const command = WINDOWS
-        ? configured.replace(/^npm(?=\s)/, 'npm.cmd')
-        : configured;
-      let line: string;
-      if (selected.length > 0) {
-        line = commandLine(
-          selected.map((item) => info.get(item) as ItemInfo),
-          command,
-        );
-      } else {
-        const features: vscode.TestItem[] = [];
-        controller.items.forEach((item) => features.push(item));
-        const target = await pickTarget(features, info);
-        if (!target) {
-          return;
-        }
-        selected.push(...target.items);
-        line = target.tags
-          ? `${command} -- --tags ${shellQuote(target.tags)}`
-          : commandLine(
-              target.items.map((item) => info.get(item) as ItemInfo),
-              command,
-            );
-      }
-
-      if (order) {
-        mkdirSync(dirname(join(root, ORDER_FILE)), { recursive: true });
-        writeFileSync(join(root, ORDER_FILE), JSON.stringify({ order }));
-        line += ` --plugin ${shellQuote(join(context.extensionPath, 'out', 'order-plugin.mjs'))}`;
-      }
-
-      await vscode.commands.executeCommand('testing.clearTestResults');
-      const run = controller.createTestRun(request);
-      enqueueScenarios(run, selected);
-      if (!ownTerminal || ownTerminal.exitStatus) {
-        ownTerminal = vscode.window.createTerminal({
-          name: 'Demoqa Test',
-          cwd: root,
-          shellPath: WINDOWS
-            ? 'powershell.exe'
-            : existsSync('/bin/zsh')
-              ? '/bin/zsh'
-              : '/bin/bash',
-          env: { TAGS: '' },
-        });
-      }
-      const terminal = ownTerminal;
-      const cwd = terminal.shellIntegration?.cwd?.fsPath;
-      terminal.show(true);
-      terminal.sendText(
-        cwd === root
-          ? line
-          : WINDOWS
-            ? `Set-Location -LiteralPath ${shellQuote(root)}; ${line}`
-            : `cd ${shellQuote(root)} && ${line}`,
-      );
-      busyTerminal = terminal;
-
-      await new Promise<void>((resolve) => {
-        reporter.attach(run, resolve);
-        token.onCancellationRequested(() => {
-          terminal.sendText('\u0003', false);
-          reporter.detach();
-        });
-      });
-    },
-    true,
-  );
-
-  const suites = registerSuites(context, root, {
-    scenarios: () => {
-      const refs: ScenarioRef[] = [];
-      controller.items.forEach((feature) =>
-        feature.children.forEach((item) => {
-          const detail = info.get(item);
-          if (detail) {
-            refs.push({
-              item,
-              feature: feature.id,
-              featureName: feature.label,
-              name: detail.names[0],
-              tag: detail.tag,
-            });
-          }
-        }),
-      );
-      return refs.sort(
-        (a, b) =>
-          a.feature.localeCompare(b.feature) ||
-          (a.item.range?.start.line ?? 0) - (b.item.range?.start.line ?? 0),
-      );
-    },
-    run: async (items) => {
-      suiteOrder = items.map((item) => item.id);
-      const cancel = new vscode.CancellationTokenSource();
-      await profile.runHandler(new vscode.TestRunRequest(items), cancel.token);
-      cancel.dispose();
-    },
-  });
-  watcher.onDidChange(() => suites.refresh());
-  watcher.onDidCreate(() => suites.refresh());
-  watcher.onDidDelete(() => suites.refresh());
-
-  context.subscriptions.push(controller, watcher, reporter, ended, closed);
-  void loadAll().then(() => {
-    reporter.start();
-    suites.refresh();
-  });
-}
-
-export function deactivate(): void {}
-
-interface PickItem extends vscode.QuickPickItem {
-  kind?: vscode.QuickPickItemKind;
-  target: 'tag' | 'all' | vscode.TestItem | undefined;
-}
-
-async function pickTarget(
-  features: vscode.TestItem[],
-  info: WeakMap<vscode.TestItem, ItemInfo>,
-): Promise<{ tags?: string; items: vscode.TestItem[] } | undefined> {
-  const picked = await vscode.window.showQuickPick<PickItem>(
-    [
-      {
-        label: '$(tag) Berdasarkan tag…',
-        detail: 'Contoh: @WEBTABLES-01 or @FORM-01, @droppable, not @resizable',
-        target: 'tag',
-      },
-      {
-        label: 'Feature',
-        kind: vscode.QuickPickItemKind.Separator,
-        target: undefined,
-      },
-      ...features.map((feature) => ({
-        label: feature.label,
-        description: `${info.get(feature)?.tag ?? ''}  ${feature.children.size} skenario`,
-        target: feature,
-      })),
-      {
-        label: '',
-        kind: vscode.QuickPickItemKind.Separator,
-        target: undefined,
-      },
-      {
-        label: '$(run-all) Semua skenario',
-        target: 'all',
-      },
-    ],
-    {
-      title: 'Jalankan skenario',
-      placeHolder: 'Pilih tag atau feature yang mau dijalankan',
-    },
-  );
-
-  if (!picked?.target) {
-    return undefined;
-  }
-  if (picked.target === 'tag') {
-    const tags = await vscode.window.showInputBox({
-      title: 'Jalankan berdasarkan tag',
-      prompt: 'Ekspresi tag Cucumber, dipakai sebagai TAGS',
-      placeHolder: '@WEBTABLES-01 or @FORM-01',
-      validateInput: (value) =>
-        value.trim() === '' ||
-        (TAG_EXPRESSION.test(value) && value.includes('@'))
-          ? undefined
-          : 'Isi dengan tag (@FORM-01), and, or, not, dan tanda kurung',
-    });
-    return tags?.trim() ? { tags: tags.trim(), items: [] } : undefined;
-  }
-  if (picked.target === 'all') {
-    return { items: features };
-  }
-  return { items: [picked.target] };
-}
-
-function commandLine(details: ItemInfo[], command: string): string {
-  if (details.every((detail) => detail.tag)) {
-    return `${command} -- --tags ${shellQuote(details.map((detail) => detail.filter ?? detail.tag).join(' or '))}`;
-  }
-  const featureTags = [
-    ...new Set(details.map((detail) => detail.featureTag).filter(Boolean)),
-  ];
-  const names = details
-    .flatMap((detail) => detail.names)
-    .map((name) => `--name ${shellQuote(namePattern(name))}`);
-  const tags =
-    featureTags.length > 0
-      ? ` --tags ${shellQuote(featureTags.join(' or '))}`
-      : '';
-  return `${command} --${tags} ${names.join(' ')}`;
-}
-
-function twinFilter(
-  scenario: ParsedScenario,
-  scenarios: ParsedScenario[],
-): string | undefined {
-  const tag = scenario.tags.find((name) => TC_TAG.test(name));
-  const twins = scenarios.filter(
-    (other) => other !== scenario && tag && other.tags.includes(tag),
-  );
-  if (!tag || twins.length === 0) {
-    return undefined;
-  }
-  const shared = new Set(twins.flatMap((other) => other.tags));
-  const own = scenario.tags.filter(
-    (name) => !shared.has(name) && SAFE_TAG.test(name),
-  );
-  const excluded = [...shared].filter(
-    (name) =>
-      !scenario.tags.includes(name) &&
-      !TC_TAG.test(name) &&
-      SAFE_TAG.test(name),
-  );
-  const parts = [
-    tag,
-    ...own,
-    ...(own.length === 0 ? excluded.map((name) => `not ${name}`) : []),
-  ];
-  return parts.length > 1 ? `(${parts.join(' and ')})` : undefined;
-}
-
-function namePattern(name: string): string {
-  const parts = name
-    .split(/<[^>]+>/)
-    .map((part) => part.replace(/[^\p{L}\p{N} _\-,:/]/gu, '.'));
-  return `^${parts.join('.*')}$`;
-}
-
-function safeTag(tag: string | undefined): string | undefined {
-  return tag && SAFE_TAG.test(tag) ? tag : undefined;
-}
-
-function shellQuote(text: string): string {
-  return WINDOWS
-    ? `'${text.replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`
-    : `'${text.replace(/'/g, `'\\''`)}'`;
-}
-
-function relativePath(uri: vscode.Uri): string {
-  return vscode.workspace.asRelativePath(uri, false).replace(/\\/g, '/');
-}
-
-const PROBLEM_STATUSES: Status[] = ['FAILED', 'UNDEFINED', 'AMBIGUOUS'];
-
-function statusText(status: Status): string | undefined {
-  return status === 'UNDEFINED'
-    ? 'Step ini belum punya step definition'
-    : status === 'AMBIGUOUS'
-      ? 'Step ini cocok dengan lebih dari satu step definition'
-      : undefined;
-}
-
-function failureText(message: string | undefined): string {
-  return reasons(message).join('\n');
-}
-
-class Reporter implements RunListener, vscode.Disposable {
-  private readonly file: string;
-  private offset = 0;
-  private tail = Buffer.alloc(0);
-  private pending = '';
-  private decoder = new StringDecoder('utf8');
+class TestingPanel implements Listener {
+  readonly controller: vscode.TestController;
+  private readonly items = new Map<string, vscode.TestItem>();
+  private readonly nodes = new Map<string, TestNode>();
+  private readonly failures = new Map<string, Failure[]>();
+  private readonly output = vscode.window.createOutputChannel('Demoqa Tests');
+  private roots: TestNode[] = [];
   private reader: RunReader;
-  private run: vscode.TestRun | undefined;
-  private waiting: vscode.TestRun | undefined;
-  private done: (() => void) | undefined;
-  private readonly failures = new Map<string, Failure>();
+  private readonly tail: NdjsonTail;
+  private run?: vscode.TestRun;
+  private waiting?: vscode.TestRun;
+  private terminal?: vscode.Terminal;
+  private terminalBusy = false;
+  private finishWaiting?: () => void;
+  private readonly windows = process.platform === 'win32';
+  private disposed = false;
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly messages: string;
+  private lastPosition = -1;
+  private lastChange = Date.now();
+  private nextCheck = 0;
+  private checking = false;
+  private stopping = false;
 
   constructor(
-    private readonly controller: vscode.TestController,
-    root: string,
+    private readonly root: string,
+    context: vscode.ExtensionContext,
   ) {
-    this.file = join(root, 'reports', 'messages.ndjson');
-    this.reader = new RunReader(this);
+    this.controller = vscode.tests.createTestController(
+      `demoqa-tests:${root}`,
+      'Demoqa Tests',
+    );
+    this.reader = new RunReader(root, this);
+    this.messages = join(root, 'reports/messages.ndjson');
+    this.tail = new NdjsonTail(
+      this.messages,
+      (event) => this.reader.accept(event),
+      () => {
+        this.run?.end();
+        this.run = undefined;
+        this.failures.clear();
+        this.reader = new RunReader(root, this);
+      },
+    );
+    this.refresh();
+    this.controller.resolveHandler = () => {};
+    this.controller.refreshHandler = () => this.refresh();
+    const watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(root, 'features/**/*.feature'),
+    );
+    const refresh = (): void => this.refresh();
+    const profile = this.controller.createRunProfile(
+      'Run',
+      vscode.TestRunProfileKind.Run,
+      (request, token) => this.execute(request, token),
+      true,
+    );
+    const timer = setInterval(() => this.watch(), 300);
+    context.subscriptions.push(
+      this.controller,
+      this.output,
+      watcher,
+      profile,
+      watcher.onDidCreate(refresh),
+      watcher.onDidChange(refresh),
+      watcher.onDidDelete(refresh),
+      vscode.window.onDidStartTerminalShellExecution((event) => {
+        if (event.terminal === this.terminal) this.terminalBusy = true;
+      }),
+      vscode.window.onDidEndTerminalShellExecution((event) => {
+        if (event.terminal !== this.terminal) return;
+        this.terminalBusy = false;
+        const expectedRun = this.run ?? this.waiting;
+        const timer = setTimeout(() => {
+          this.timers.delete(timer);
+          this.drain(expectedRun);
+        }, 1000);
+        this.timers.add(timer);
+      }),
+      vscode.window.onDidCloseTerminal((terminal) => {
+        if (terminal !== this.terminal) return;
+        this.drain(this.run ?? this.waiting);
+        this.terminalBusy = false;
+        this.terminal = undefined;
+      }),
+      {
+        dispose: () => {
+          this.disposed = true;
+          clearInterval(timer);
+          for (const timer of this.timers) clearTimeout(timer);
+          this.finish();
+        },
+      },
+    );
+    this.watch();
   }
 
-  start(): void {
-    this.poll();
-    watchFile(this.file, { interval: 300 }, () => this.poll());
-  }
-
-  busy(): boolean {
-    return this.run !== undefined || this.waiting !== undefined;
-  }
-
-  attach(run: vscode.TestRun, done: () => void): void {
-    this.waiting = run;
-    this.done = done;
-  }
-
-  detach(): void {
-    for (const run of [this.run, this.waiting]) {
-      run?.end();
+  private refresh(): void {
+    try {
+      const roots = catalog(this.root);
+      const previous = new Map(this.items);
+      this.items.clear();
+      this.nodes.clear();
+      const make = (node: TestNode): vscode.TestItem => {
+        const item =
+          previous.get(node.id) ??
+          this.controller.createTestItem(
+            node.id,
+            node.label,
+            vscode.Uri.file(join(this.root, node.file)),
+          );
+        item.label = node.label;
+        item.range = new vscode.Range(node.line - 1, 0, node.line - 1, 0);
+        item.description = node.kind === 'feature' ? node.file : undefined;
+        item.canResolveChildren = false;
+        this.nodes.set(node.id, node);
+        this.items.set(node.id, item);
+        item.children.replace(node.children.map(make));
+        return item;
+      };
+      this.controller.items.replace(roots.map(make));
+      this.roots = roots;
+    } catch (error) {
+      this.output.appendLine(
+        `Catalog not updated: ${(error as Error).message}`,
+      );
     }
-    this.run = undefined;
-    this.waiting = undefined;
-    this.done?.();
-    this.done = undefined;
   }
 
-  finish(): void {
-    this.poll();
-    if (this.busy() || this.done) {
-      this.detach();
-    }
-  }
-
-  dispose(): void {
-    unwatchFile(this.file);
-    this.detach();
-  }
-
-  runStarted(): void {
+  runStarted(planned: string[] = []): void {
+    if (planned.some((id) => !this.items.has(id))) this.refresh();
     this.run?.end();
     this.run =
       this.waiting ??
       this.controller.createTestRun(
         new vscode.TestRunRequest(),
-        'Run dari terminal',
+        'Run from terminal',
         false,
       );
     this.waiting = undefined;
-  }
-
-  caseQueued(scenario: string): void {
-    const item = this.item(scenario);
-    if (item && this.run) {
-      this.run.enqueued(item);
+    this.failures.clear();
+    for (const id of planned) {
+      const item = this.items.get(id);
+      if (item && this.nodes.get(id)?.kind === 'scenario') {
+        this.run.enqueued(item);
+        item.children.forEach((step) => {
+          step.description = 'Waiting';
+        });
+      }
     }
   }
 
-  caseStarted(scenario: string): void {
-    const item = this.item(scenario);
-    if (item && this.run) {
-      this.run.started(item);
-      this.failures.delete(item.id);
-    }
+  caseStarted(id: string): void {
+    const item = this.items.get(id);
+    if (!item) return;
+    this.run?.started(item);
+    item.children.forEach((step) => {
+      step.description = 'Waiting';
+    });
+    this.failures.delete(id);
   }
 
   stepFinished(result: StepResult): void {
-    const scenario = this.item(result.scenario);
-    if (
-      !scenario ||
-      !this.run ||
-      !PROBLEM_STATUSES.includes(result.status) ||
-      this.failures.has(scenario.id)
-    ) {
-      return;
-    }
-
-    const step = result.step ? scenario.children.get(result.step) : undefined;
-    const reason = statusText(result.status) ?? failureText(result.message);
-    const text = result.hook ? `${result.hook}: ${reason}` : reason;
-
-    this.output(
-      step ? `${scenario.label} › ${step.label}` : scenario.label,
-      text,
-      result.stack,
-    );
-    this.failures.set(scenario.id, {
-      text,
+    const scenario = this.items.get(result.scenario);
+    if (!scenario || !this.run) return;
+    const step = result.step ? this.items.get(result.step) : undefined;
+    const item = step ?? scenario;
+    const text =
+      result.status === 'UNDEFINED'
+        ? 'This step has no step definition'
+        : result.status === 'AMBIGUOUS'
+          ? 'This step matches more than one step definition'
+          : reasons(result.message).join('\n');
+    const failure = {
+      text: result.hook ? `${result.hook}: ${text}` : text,
+      item,
       stack: result.stack,
-      range: step?.range ?? scenario.range,
-    });
+    };
+    if (!['PASSED', 'SKIPPED', 'PENDING'].includes(result.status)) {
+      const failures = this.failures.get(result.scenario) ?? [];
+      failures.push(failure);
+      this.failures.set(result.scenario, failures);
+      this.run.appendOutput(
+        `${scenario.label}${step ? ' › ' + step.label : ''}\r\n${failure.text.replace(/\n/g, '\r\n')}\r\n`,
+      );
+    }
+    if (step) {
+      step.description =
+        result.status === 'PASSED'
+          ? '✓ Passed'
+          : ['SKIPPED', 'PENDING'].includes(result.status)
+            ? '○ Skipped'
+            : '✕ Failed';
+    }
   }
 
   caseFinished(
-    scenario: string,
+    id: string,
     status: Status,
     duration: number,
-    willBeRetried: boolean,
+    retried: boolean,
   ): void {
-    const item = this.item(scenario);
-    if (item && this.run && !willBeRetried) {
-      this.mark(item, status, duration, this.failures.get(item.id));
-    }
+    const item = this.items.get(id);
+    if (item && !retried)
+      this.mark(item, status, duration, this.failures.get(id) ?? []);
   }
 
   runFinished(): void {
-    this.run?.end();
-    this.run = undefined;
-    this.done?.();
-    this.done = undefined;
+    this.finish();
   }
 
   private mark(
     item: vscode.TestItem,
     status: Status,
     duration: number,
-    failure: Failure | undefined,
+    failures: Failure[],
   ): void {
-    const run = this.run;
-    if (!run) {
-      return;
-    }
-    if (status === 'PASSED') {
-      run.passed(item, duration);
-    } else if (status === 'SKIPPED' || status === 'PENDING') {
-      run.skipped(item);
-    } else {
-      const text =
-        failure?.text ?? statusText(status) ?? failureText(undefined);
-      const message = new vscode.TestMessage(text);
-      const range = failure?.range ?? item.range;
-      if (item.uri && range) {
-        message.location = new vscode.Location(item.uri, range);
-      }
-      message.stackTrace = stackFrames(failure?.stack);
-      run.failed(item, message, duration);
-    }
-  }
-
-  private output(title: string, text: string, stack: string | undefined): void {
-    const frames = (stack ?? '')
-      .split('\n')
-      .filter((line) => FRAME.test(line) && !INTERNAL_FRAME.test(line));
-    this.run?.appendOutput(
-      [title, text, ...frames, ''].join('\n').replace(/\n/g, '\r\n'),
-    );
-  }
-
-  private item(id: string): vscode.TestItem | undefined {
-    const feature = this.controller.items.get(id.replace(/:\d+$/, ''));
-    return feature?.children.get(id);
-  }
-
-  private poll(): void {
-    if (!existsSync(this.file)) {
-      return;
-    }
-    let fd: number | undefined;
-    try {
-      fd = openSync(this.file, 'r');
-      const size = fstatSync(fd).size;
-      if (size < this.offset || !this.sameTail(fd)) {
-        this.reset();
-      }
-      const buffer = Buffer.alloc(Math.min(CHUNK, size - this.offset));
-      while (this.offset < size) {
-        const length = readSync(
-          fd,
-          buffer,
-          0,
-          Math.min(buffer.length, size - this.offset),
-          this.offset,
-        );
-        if (length === 0) {
-          break;
-        }
-        const bytes = buffer.subarray(0, length);
-        this.offset += length;
-        this.tail = Buffer.concat([this.tail, bytes]).subarray(-TAIL);
-        this.consume(this.decoder.write(bytes));
-      }
-    } catch {
-      return;
-    } finally {
-      if (fd !== undefined) {
-        closeSync(fd);
-      }
+    if (!this.run) return;
+    if (status === 'PASSED') this.run.passed(item, duration);
+    else if (status === 'SKIPPED' || status === 'PENDING')
+      this.run.skipped(item);
+    else {
+      const messages = (
+        failures.length
+          ? failures
+          : [{ text: 'Test failed without an error message', item }]
+      ).map((failure) => {
+        const message = new vscode.TestMessage(failure.text);
+        if (failure.item.uri && failure.item.range)
+          message.location = new vscode.Location(
+            failure.item.uri,
+            failure.item.range,
+          );
+        message.stackTrace = (failure.stack ?? '')
+          .split('\n')
+          .flatMap((line) => {
+            const match =
+              /(?:\(|\s)((?:\/|[A-Za-z]:\\).*?):(\d+):(\d+)\)?$/.exec(line);
+            return match
+              ? [
+                  new vscode.TestMessageStackFrame(
+                    `${basename(match[1])}:${match[2]}`,
+                    vscode.Uri.file(match[1]),
+                    new vscode.Position(+match[2] - 1, +match[3] - 1),
+                  ),
+                ]
+              : [];
+          });
+        return message;
+      });
+      this.run.failed(item, messages, duration);
     }
   }
 
-  private consume(text: string): void {
-    const lines = (this.pending + text).split('\n');
-    this.pending = lines.pop() ?? '';
-    for (const line of lines) {
-      if (line === '' || line.startsWith('{"attachment"')) {
-        continue;
-      }
-      try {
-        this.reader.read(line);
-      } catch {
-        continue;
-      }
-    }
-  }
-
-  private sameTail(fd: number): boolean {
-    if (this.tail.length === 0) {
-      return true;
-    }
-    const current = Buffer.alloc(this.tail.length);
-    readSync(fd, current, 0, current.length, this.offset - this.tail.length);
-    return current.equals(this.tail);
-  }
-
-  private reset(): void {
-    this.offset = 0;
-    this.tail = Buffer.alloc(0);
-    this.pending = '';
-    this.decoder = new StringDecoder('utf8');
-    this.failures.clear();
+  private finish(): void {
     this.run?.end();
+    this.waiting?.end();
     this.run = undefined;
-    this.reader = new RunReader(this);
+    this.waiting = undefined;
+    this.stopping = false;
+    this.finishWaiting?.();
+    this.finishWaiting = undefined;
   }
-}
 
-function enqueueScenarios(run: vscode.TestRun, items: vscode.TestItem[]): void {
-  for (const item of items) {
-    if (item.parent) {
-      run.enqueued(item);
-    } else {
-      item.children.forEach((scenario) => run.enqueued(scenario));
+  private drain(expectedRun: vscode.TestRun | undefined): void {
+    if (this.disposed || (this.run ?? this.waiting) !== expectedRun) return;
+    this.tail.poll();
+    if ((this.run ?? this.waiting) !== expectedRun) return;
+    if (this.tail.caughtUp) this.finish();
+    else {
+      const timer = setTimeout(() => {
+        this.timers.delete(timer);
+        this.drain(expectedRun);
+      }, 10);
+      this.timers.add(timer);
+    }
+  }
+
+  private watch(): void {
+    this.tail.poll();
+    const now = Date.now();
+    if (this.tail.position !== this.lastPosition) {
+      this.lastPosition = this.tail.position;
+      this.lastChange = now;
+    }
+    const expectedRun = this.run ?? (this.stopping ? this.waiting : undefined);
+    if (
+      !expectedRun ||
+      this.checking ||
+      now - this.lastChange < IDLE_MS ||
+      now < this.nextCheck
+    )
+      return;
+    this.nextCheck = now + IDLE_MS;
+    void this.closeIfDead(expectedRun);
+  }
+
+  private async closeIfDead(expectedRun: vscode.TestRun): Promise<boolean> {
+    this.checking = true;
+    const holders = await fileHolders(this.messages);
+    this.checking = false;
+    if (
+      holders?.length !== 0 ||
+      this.disposed ||
+      (this.run ?? this.waiting) !== expectedRun
+    )
+      return false;
+    if (!this.terminal?.shellIntegration) this.terminalBusy = false;
+    this.drain(expectedRun);
+    return true;
+  }
+
+  private stop(terminal: vscode.Terminal): void {
+    terminal.sendText('\u0003', false);
+    this.stopping = true;
+    this.nextCheck = Date.now() + 1000;
+  }
+
+  private async warnBusy(): Promise<void> {
+    const terminal =
+      this.terminalBusy && !this.stopping ? this.terminal : undefined;
+    const answer = await vscode.window.showWarningMessage(
+      terminal
+        ? 'A run is still going. Two runs at once write to the same reports/messages.ndjson, so wait for this one to finish.'
+        : this.stopping
+          ? 'The previous run is stopping. Run again once it has stopped.'
+          : 'A run from another terminal is still going. Stop it there, then run again.',
+      { modal: true },
+      ...(terminal ? ['Stop the old run'] : []),
+    );
+    if (terminal && answer === 'Stop the old run') this.stop(terminal);
+  }
+
+  private async target(
+    request: vscode.TestRunRequest,
+  ): Promise<{ nodes: TestNode[]; tags?: string } | undefined> {
+    if (request.include?.length) {
+      const selected = request.include
+        .map((item) =>
+          this.nodes.get(item.id)?.kind === 'step' ? item.parent : item,
+        )
+        .filter((item): item is vscode.TestItem => Boolean(item));
+      let nodes = selected.flatMap((item) => {
+        const node = this.nodes.get(item.id);
+        return node ? [node] : [];
+      });
+      if (request.exclude?.length) {
+        const excluded = new Set(
+          request.exclude.flatMap((item) => {
+            const node = this.nodes.get(item.id);
+            return node ? scenarios(node).map((item) => item.id) : [];
+          }),
+        );
+        nodes = nodes
+          .flatMap(scenarios)
+          .filter((node) => !excluded.has(node.id));
+      }
+      return nodes.length ? { nodes } : undefined;
+    }
+    const options = [
+      { label: 'By tag…', kind: 'tags' },
+      ...this.roots.map((node) => ({
+        label: node.label,
+        description: node.file,
+        kind: 'node',
+        node,
+      })),
+      { label: 'All scenarios', kind: 'all' },
+    ];
+    const selected = await vscode.window.showQuickPick(options, {
+      placeHolder: 'Pick the tests to run',
+    });
+    if (!selected) return undefined;
+    if ('node' in selected) return { nodes: [selected.node] };
+    if (selected.kind === 'tags') {
+      const tags = await vscode.window.showInputBox({
+        prompt: 'Cucumber tag expression',
+        validateInput: (value) =>
+          validTagInput(value)
+            ? undefined
+            : 'Use a tag expression with @ and no shell characters.',
+      });
+      return tags && validTagInput(tags) ? { nodes: [], tags } : undefined;
+    }
+    return { nodes: [], tags: '' };
+  }
+
+  private async execute(
+    request: vscode.TestRunRequest,
+    token: vscode.CancellationToken,
+  ): Promise<void> {
+    try {
+      const target = await this.target(request);
+      if (!target || token.isCancellationRequested) return;
+      if (this.run || this.waiting || this.terminalBusy) {
+        const run = this.run;
+        const dead =
+          run &&
+          !this.waiting &&
+          !this.terminalBusy &&
+          !this.checking &&
+          (await this.closeIfDead(run));
+        if (!dead) return await this.warnBusy();
+        if (this.run === run) this.finish();
+      }
+      if (token.isCancellationRequested) return;
+      const command = commandFor(target.nodes, this.windows, target.tags);
+      if (!this.terminal || this.terminal.exitStatus) {
+        this.terminal = vscode.window.createTerminal({
+          name: 'Demoqa Test',
+          cwd: this.root,
+          env: { TAGS: '' },
+          shellPath: this.windows
+            ? 'powershell.exe'
+            : existsSync('/bin/zsh')
+              ? '/bin/zsh'
+              : '/bin/bash',
+        });
+      }
+      const terminal = this.terminal;
+      const line = inDirectory(
+        command,
+        this.root,
+        terminal.shellIntegration?.cwd?.fsPath,
+        this.windows,
+      );
+      const run = this.controller.createTestRun(request, 'Demoqa Test', false);
+      this.waiting = run;
+      const done = new Promise<void>((resolve) => {
+        this.finishWaiting = resolve;
+      });
+      const cancellation = token.onCancellationRequested(() =>
+        this.stop(terminal),
+      );
+      this.terminalBusy = true;
+      terminal.show();
+      terminal.sendText(line);
+      try {
+        await done;
+      } finally {
+        cancellation.dispose();
+      }
+    } catch (error) {
+      this.finish();
+      await vscode.window.showErrorMessage((error as Error).message);
     }
   }
 }
 
-function lineRange(line: number): vscode.Range {
-  return new vscode.Range(line - 1, 0, line - 1, 0);
-}
-
-function stackFrames(
-  stack: string | undefined,
-): vscode.TestMessageStackFrame[] {
-  return (stack ?? '')
-    .split('\n')
-    .filter((line) => !INTERNAL_FRAME.test(line))
-    .flatMap((line) => {
-      const match = FRAME.exec(line);
-      if (!match) {
-        return [];
-      }
-      const [, name, file, row, column] = match;
-      return [
-        new vscode.TestMessageStackFrame(
-          `${name?.replace(/^async /, '') ?? basename(file)}  ${basename(file)}:${row}`,
-          vscode.Uri.file(file),
-          new vscode.Position(Number(row) - 1, Number(column) - 1),
-        ),
-      ];
-    });
+export function activate(context: vscode.ExtensionContext): {
+  controllers: vscode.TestController[];
+} {
+  const controllers: vscode.TestController[] = [];
+  if (!vscode.workspace.isTrusted) return { controllers };
+  for (const folder of vscode.workspace.workspaceFolders ?? []) {
+    if (existsSync(join(folder.uri.fsPath, 'cucumber.mjs')))
+      controllers.push(new TestingPanel(folder.uri.fsPath, context).controller);
+  }
+  return { controllers };
 }

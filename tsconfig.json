@@ -18,6 +18,8 @@
     "components/**/*.ts",
     "test-data/**/*.ts",
     "tools/report/**/*.ts",
-    "tools/suite.ts"
+    "tools/ui/**/*.ts",
+    "tools/vscode/**/*.ts",
+    "tools/vscode-extension/src/**/*.ts"
   ]
 }

@@ -1,73 +1,73 @@
 const MATCHER_PHRASE: Record<string, string> = {
-  toHaveText: 'Teks tidak sesuai',
-  toContainText: 'Teks tidak memuat yang diharapkan',
-  toHaveValue: 'Isi field tidak sesuai',
-  toHaveCount: 'Jumlah elemen tidak sesuai',
-  toHaveCSS: 'Nilai CSS tidak sesuai',
-  toHaveClass: 'Class elemen tidak sesuai',
-  toHaveAttribute: 'Atribut elemen tidak sesuai',
-  toHaveURL: 'URL halaman tidak sesuai',
-  toBeVisible: 'Elemen tidak terlihat di layar',
-  toBeHidden: 'Elemen masih terlihat, seharusnya tidak ada',
-  toBeEnabled: 'Elemen nonaktif, seharusnya bisa dipakai',
-  toBeDisabled: 'Elemen masih aktif, seharusnya nonaktif',
-  toBeChecked: 'Elemen belum dicentang',
-  toMatchObject: 'Nilai tidak sesuai',
-  toEqual: 'Nilai tidak sesuai',
-  toBe: 'Nilai tidak sesuai',
-  toBeGreaterThan: 'Nilai lebih kecil dari yang diharapkan',
+  toHaveText: 'Text does not match',
+  toContainText: 'Text does not contain the expected value',
+  toHaveValue: 'Field value does not match',
+  toHaveCount: 'Element count does not match',
+  toHaveCSS: 'CSS value does not match',
+  toHaveClass: 'Element class does not match',
+  toHaveAttribute: 'Element attribute does not match',
+  toHaveURL: 'Page URL does not match',
+  toBeVisible: 'Element is not visible',
+  toBeHidden: 'Element is still visible, it should be hidden',
+  toBeEnabled: 'Element is disabled, it should be enabled',
+  toBeDisabled: 'Element is still enabled, it should be disabled',
+  toBeChecked: 'Element is not checked',
+  toMatchObject: 'Value does not match',
+  toEqual: 'Value does not match',
+  toBe: 'Value does not match',
+  toBeGreaterThan: 'Value is lower than expected',
 };
 
 const ACTION_NAME: Record<string, string> = {
-  click: 'mengklik',
-  dblclick: 'mengklik dua kali',
-  fill: 'mengisi',
-  pressSequentially: 'mengetik di',
-  press: 'menekan tombol di',
-  selectOption: 'memilih opsi di',
-  setInputFiles: 'mengunggah file ke',
-  dragTo: 'menyeret',
-  hover: 'mengarahkan kursor ke',
-  check: 'mencentang',
-  textContent: 'membaca teks',
-  boundingBox: 'mengukur',
-  goto: 'membuka halaman',
+  click: 'click',
+  dblclick: 'double-click',
+  fill: 'fill',
+  pressSequentially: 'type into',
+  press: 'press a key in',
+  selectOption: 'select an option in',
+  setInputFiles: 'upload a file to',
+  dragTo: 'drag',
+  hover: 'hover over',
+  check: 'check',
+  textContent: 'read the text of',
+  boundingBox: 'measure',
+  goto: 'open the page',
 };
 
 const WAIT_STATE: Record<string, string> = {
-  visible: 'Elemen tidak muncul',
-  hidden: 'Elemen masih terlihat',
-  attached: 'Elemen tidak ada di halaman',
-  detached: 'Elemen masih ada di halaman',
+  visible: 'Element did not appear',
+  hidden: 'Element is still visible',
+  attached: 'Element is not on the page',
+  detached: 'Element is still on the page',
 };
 
 const LOCATOR_KIND: Record<string, string> = {
-  Text: 'teks',
+  Text: 'text',
   Label: 'label',
   Placeholder: 'placeholder',
   TestId: 'test id',
 };
 
 const UI_ASSERT_PHRASE: [RegExp, string][] = [
-  [/ should display [["]/, 'Teks tidak sesuai'],
-  [/ should contain text "/, 'Teks tidak memuat yang diharapkan'],
-  [/ should not contain "/, 'Teks memuat yang seharusnya tidak ada'],
-  [/ should have value "/, 'Isi field tidak sesuai'],
-  [/ should have \d+ element\(s\)$/, 'Jumlah elemen tidak sesuai'],
-  [/ should have CSS /, 'Nilai CSS tidak sesuai'],
-  [/ should have class "/, 'Class elemen tidak sesuai'],
-  [/ should not have class "/, 'Class elemen masih ada, seharusnya tidak'],
-  [/ should have [\w-]+="/, 'Atribut elemen tidak sesuai'],
-  [/ should be \d+ × \d+ px$/, 'Ukuran elemen tidak sesuai'],
-  [/ should be visible$/, 'Elemen tidak terlihat di layar'],
-  [/ should be hidden$/, 'Elemen masih terlihat, seharusnya tidak ada'],
-  [/ should be attached to the DOM$/, 'Elemen tidak ada di halaman'],
-  [/ should be detached from the DOM$/, 'Elemen masih ada di halaman'],
-  [/ should be enabled$/, 'Elemen nonaktif, seharusnya bisa dipakai'],
-  [/ should be disabled$/, 'Elemen masih aktif, seharusnya nonaktif'],
-  [/ should be checked$/, 'Elemen belum dicentang'],
-  [/ should be unchecked$/, 'Elemen masih dicentang'],
-  [/^URL pathname should end with /, 'URL halaman tidak sesuai'],
+  [/ should display [["]/, 'Text does not match'],
+  [/ should contain text "/, 'Text does not contain the expected value'],
+  [/ should not contain "/, 'Text contains a value it should not'],
+  [/ should have value "/, 'Field value does not match'],
+  [/ should have \d+ element\(s\)$/, 'Element count does not match'],
+  [/ should have CSS /, 'CSS value does not match'],
+  [/ should have class "/, 'Element class does not match'],
+  [/ should not have class "/, 'Element still has a class it should not have'],
+  [/ should have [\w-]+="/, 'Element attribute does not match'],
+  [/ should be \d+ × \d+ px$/, 'Element size does not match'],
+  [/ should be visible$/, 'Element is not visible'],
+  [/ should be hidden$/, 'Element is still visible, it should be hidden'],
+  [/ should be attached to the DOM$/, 'Element is not on the page'],
+  [/ should be detached from the DOM$/, 'Element is still on the page'],
+  [/ should be enabled$/, 'Element is disabled, it should be enabled'],
+  [/ should be disabled$/, 'Element is still enabled, it should be disabled'],
+  [/ should be checked$/, 'Element is not checked'],
+  [/ should be unchecked$/, 'Element is still checked'],
+  [/^URL pathname should end with /, 'Page URL does not match'],
 ];
 
 // Format from src/core/UIAssert.ts: "<what should hold> | last attempt: <detail> | attempts: ...".
@@ -78,7 +78,7 @@ const MAX_VALUE_LENGTH = 160;
 
 export function reasons(message: string | undefined): string[] {
   if (!message) {
-    return ['Gagal tanpa pesan error'];
+    return ['Failed without an error message'];
   }
 
   const body = stripAnsi(message)
@@ -92,7 +92,9 @@ export function reasons(message: string | undefined): string[] {
   return (
     uiAssertReasons([head, ...body.slice(1)].join('\n').replace(/\n+$/, '')) ??
     expectReasons(head, body) ??
-    timeoutReasons(head, body) ?? [shorten(head || 'Gagal tanpa pesan error')]
+    timeoutReasons(head, body) ?? [
+      shorten(head || 'Failed without an error message'),
+    ]
   );
 }
 
@@ -112,7 +114,7 @@ function uiAssertReasons(message: string): string[] | undefined {
   const found: string[] = [];
 
   if (/Timeout \d+ms exceeded|element\(s\) not found/.test(detail)) {
-    found.push(`${phrase}, elemen tidak ditemukan di halaman`);
+    found.push(`${phrase}, element not found on the page`);
   } else {
     found.push(phrase);
     const values =
@@ -121,13 +123,13 @@ function uiAssertReasons(message: string): string[] | undefined {
       );
     if (values) {
       for (const [want, got] of valuePairs(values[1], values[2])) {
-        found.push(`Seharusnya: ${shorten(want)}`, `Tertulis: ${shorten(got)}`);
+        found.push(`Expected: ${shorten(want)}`, `Actual: ${shorten(got)}`);
       }
     }
   }
 
   if (element) {
-    found.push(`Elemen: ${element}`);
+    found.push(`Element: ${element}`);
   }
   return found;
 }
@@ -148,8 +150,8 @@ function valuePairs(want: string, got: string): [string, string][] {
   ) {
     if (expected[index] !== received[index]) {
       pairs.push([
-        quote(expected[index]) ?? '(tidak ada)',
-        quote(received[index]) ?? '(tidak ada)',
+        quote(expected[index]) ?? '(missing)',
+        quote(received[index]) ?? '(missing)',
       ]);
     }
   }
@@ -178,8 +180,7 @@ function expectReasons(head: string, body: string[]): string[] | undefined {
     return undefined;
   }
 
-  const phrase =
-    MATCHER_PHRASE[match[2]] ?? `Pemeriksaan ${match[2]} tidak terpenuhi`;
+  const phrase = MATCHER_PHRASE[match[2]] ?? `Check ${match[2]} did not pass`;
   const locator = field(body, 'Locator');
   const expected =
     field(body, 'Expected') ??
@@ -189,7 +190,7 @@ function expectReasons(head: string, body: string[]): string[] | undefined {
   const found: string[] = [];
 
   if (body.some((line) => line.includes('element(s) not found'))) {
-    found.push(`${phrase}, elemen tidak ditemukan di halaman`);
+    found.push(`${phrase}, element not found on the page`);
   } else {
     found.push(phrase);
     const pairs =
@@ -197,12 +198,12 @@ function expectReasons(head: string, body: string[]): string[] | undefined {
         ? [[expected, received]]
         : diffPairs(body);
     for (const [want, got] of pairs) {
-      found.push(`Seharusnya: ${shorten(want)}`, `Tertulis: ${shorten(got)}`);
+      found.push(`Expected: ${shorten(want)}`, `Actual: ${shorten(got)}`);
     }
   }
 
   if (locator) {
-    found.push(`Elemen: ${describeLocator(locator)}`);
+    found.push(`Element: ${describeLocator(locator)}`);
   }
   return found;
 }
@@ -212,13 +213,13 @@ function timeoutReasons(head: string, body: string[]): string[] | undefined {
     /function timed out.*?within (\d+) milliseconds/i.exec(head);
   if (functionTimeout) {
     return [
-      `Step melewati batas waktu ${Number(functionTimeout[1]) / 1000} detik`,
+      `Step took longer than ${Number(functionTimeout[1]) / 1000} seconds`,
     ];
   }
 
   const network = /^page\.goto: (net::\S+)/.exec(head);
   if (network) {
-    return [`Halaman tidak bisa dibuka (${network[1]})`];
+    return [`Page could not be opened (${network[1]})`];
   }
 
   const timeout = /^(?:locator|page)\.(\w+): Timeout (\d+)ms exceeded/.exec(
@@ -237,17 +238,17 @@ function timeoutReasons(head: string, body: string[]): string[] | undefined {
   const found =
     timeout[1] === 'waitFor'
       ? [
-          `${WAIT_STATE[state || 'visible'] ?? 'Elemen tidak siap'} setelah ${seconds} detik`,
+          `${WAIT_STATE[state || 'visible'] ?? 'Element was not ready'} after ${seconds} seconds`,
         ]
       : [
-          `Tidak bisa ${ACTION_NAME[timeout[1]] ?? timeout[1]} dalam ${seconds} detik`,
+          `Could not ${ACTION_NAME[timeout[1]] ?? timeout[1]} within ${seconds} seconds`,
         ];
 
   if (body.some((line) => line.includes('intercepts pointer events'))) {
-    found.push('Elemen tertutup elemen lain, misalnya iklan atau popup');
+    found.push('Element is covered by another element, such as an ad or popup');
   }
   if (target) {
-    found.push(`Elemen: ${describeLocator(target)}`);
+    found.push(`Element: ${describeLocator(target)}`);
   }
   return found;
 }
@@ -266,13 +267,10 @@ export function describeLocator(locator: string): string {
         `${LOCATOR_KIND[kind] ?? kind} "${value}"`,
     )
     .replace(/locator\('((?:[^'\\]|\\.)*)'\)/g, '$1')
-    .replace(/ › filter\(\{ has: (.+?) \}\)/g, ' yang berisi $1')
-    .replace(
-      / › nth\((\d+)\)/g,
-      (_, index: string) => ` ke-${Number(index) + 1}`,
-    )
-    .replace(/ › first\(\)/g, ' pertama')
-    .replace(/ › last\(\)/g, ' terakhir');
+    .replace(/ › filter\(\{ has: (.+?) \}\)/g, ' containing $1')
+    .replace(/ › nth\((\d+)\)/g, (_, index: string) => ` #${Number(index) + 1}`)
+    .replace(/ › first\(\)/g, ' (first)')
+    .replace(/ › last\(\)/g, ' (last)');
 
   return /getBy|filter\(|locator\(/.test(readable) ? locator : readable;
 }
@@ -302,10 +300,7 @@ function diffPairs(body: string[]): [string, string][] {
 
   return Array.from(
     { length: Math.max(removed.length, added.length) },
-    (_, index) => [
-      removed[index] ?? '(tidak ada)',
-      added[index] ?? '(tidak ada)',
-    ],
+    (_, index) => [removed[index] ?? '(missing)', added[index] ?? '(missing)'],
   );
 }
 

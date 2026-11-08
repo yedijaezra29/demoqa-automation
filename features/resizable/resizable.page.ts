@@ -27,7 +27,7 @@ export class ResizablePage {
       const box = await this.locators.box.boundingBox();
 
       if (!box) {
-        throw new Error('Kotak Resizable tidak terlihat di layar');
+        throw new Error('Resizable box is not visible');
       }
       if (box.width === width && box.height === height) {
         return;
@@ -47,18 +47,14 @@ export class ResizablePage {
       this.locators.box,
       'width',
       `${width}px`,
-      'Kotak Resizable',
+      'Resizable box',
     );
     await UIAssert.css(
       this.locators.box,
       'height',
       `${height}px`,
-      'Kotak Resizable',
+      'Resizable box',
     );
-    await UIAssert.size(
-      this.locators.box,
-      { width, height },
-      'Kotak Resizable',
-    );
+    await UIAssert.size(this.locators.box, { width, height }, 'Resizable box');
   }
 }

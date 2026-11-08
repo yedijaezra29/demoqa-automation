@@ -2,39 +2,39 @@
 Feature: Resizable
 
   Background:
-    Given user membuka halaman Resizable
+    Given the user opens the Resizable page
 
   @positive
-  Scenario Outline: Mengubah ukuran kotak menjadi <ukuran> piksel
-    When user menarik sudut kotak sampai "<ukuran>" piksel
-    Then ukuran kotak sesuai yang diharapkan
+  Scenario Outline: Resize the box to <size> pixels
+    When the user drags the box corner to "<size>" pixels
+    Then the box has the expected size
 
     @RESIZABLE-01
-    Examples: Ukuran yang diminta
-      | ukuran    |
+    Examples: Requested size
+      | size      |
       | 400 x 200 |
 
     @RESIZABLE-02
-    Examples: Ukuran minimum
-      | ukuran    |
+    Examples: Minimum size
+      | size      |
       | 150 x 150 |
 
     @RESIZABLE-03
-    Examples: Ukuran maksimum
-      | ukuran    |
+    Examples: Maximum size
+      | size      |
       | 500 x 300 |
 
   @negative
-  Scenario Outline: Ukuran kotak tertahan di batas saat ditarik ke <ukuran> piksel
-    When user menarik sudut kotak sampai "<ukuran>" piksel
-    Then ukuran kotak tertahan di batas yang diizinkan
+  Scenario Outline: The box stops at its limit when dragged to <size> pixels
+    When the user drags the box corner to "<size>" pixels
+    Then the box size stops at the allowed limit
 
     @RESIZABLE-04
-    Examples: Melewati ukuran maksimum
-      | ukuran    |
+    Examples: Past the maximum size
+      | size      |
       | 600 x 400 |
 
     @RESIZABLE-05
-    Examples: Di bawah ukuran minimum
-      | ukuran    |
+    Examples: Below the minimum size
+      | size      |
       | 100 x 100 |

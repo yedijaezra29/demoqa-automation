@@ -26,7 +26,7 @@ setDefaultTimeout(env.timeout * 4);
 
 const browserManagers = new WeakMap<TestWorld, BrowserManager>();
 
-Before({ name: 'Buka browser' }, async function (this: TestWorld) {
+Before({ name: 'Open browser' }, async function (this: TestWorld) {
   const manager = new BrowserManager();
   browserManagers.set(this, manager);
   this.page = await manager.start();
@@ -52,7 +52,7 @@ AfterStep(async function (this: TestWorld, { pickleStep, result }) {
 });
 
 After(
-  { name: 'Tutup browser' },
+  { name: 'Close browser' },
   async function (this: TestWorld, { pickle, result }) {
     const manager = browserManagers.get(this);
     // The video file only gets its final path after the context closes.

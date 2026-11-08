@@ -7,7 +7,7 @@ import type { TestWorld } from '../../support/world.ts';
 const webTablesPage = (world: TestWorld): WebTablesPage =>
   new WebTablesPage(world.page);
 
-Given('user membuka halaman Web Tables', async function (this: TestWorld) {
+Given('the user opens the Web Tables page', async function (this: TestWorld) {
   const page = webTablesPage(this);
 
   await page.open();
@@ -15,36 +15,36 @@ Given('user membuka halaman Web Tables', async function (this: TestWorld) {
 });
 
 Given(
-  'user menambahkan semua user dari data test',
+  'the user adds every user from the test data',
   async function (this: TestWorld) {
     this.addedUsers = testData.webTables().users;
     this.log(
-      `${this.addedUsers.length} user dibaca dari test-data/web-tables.json`,
+      `Read ${this.addedUsers.length} users from test-data/web-tables.json`,
     );
     await webTablesPage(this).addUsers(this.addedUsers);
   },
 );
 
 When(
-  'user mencari salah satu user lewat kotak search',
+  'the user searches for one of those users',
   async function (this: TestWorld) {
     await webTablesPage(this).search(testData.webTables().search.keyword);
   },
 );
 
 When(
-  'user mencari nama yang tidak ada di tabel',
+  'the user searches for a name that is not in the table',
   async function (this: TestWorld) {
     await webTablesPage(this).search(testData.webTables().searchWithoutResult);
   },
 );
 
-When('user menghapus salah satu user', async function (this: TestWorld) {
+When('the user deletes one user', async function (this: TestWorld) {
   await webTablesPage(this).deleteUser(testData.webTables().userToDelete);
 });
 
 When(
-  'user mengisi form Add dengan {string}',
+  'the user fills in the Add form with {string}',
   async function (this: TestWorld, caseName: string) {
     const data = testData.webTables();
     const invalid = pick(data.invalidInputs, caseName);
@@ -56,12 +56,15 @@ When(
   },
 );
 
-When('user menekan Submit di form Add', async function (this: TestWorld) {
-  await webTablesPage(this).submitAddForm();
-});
+When(
+  'the user clicks Submit on the Add form',
+  async function (this: TestWorld) {
+    await webTablesPage(this).submitAddForm();
+  },
+);
 
 When(
-  'user menekan Submit di form Add tanpa mengisi apa pun',
+  'the user clicks Submit on the Add form without filling anything in',
   async function (this: TestWorld) {
     const page = webTablesPage(this);
 
@@ -70,12 +73,18 @@ When(
   },
 );
 
-Then('semua user tersebut tampil di tabel', async function (this: TestWorld) {
-  await webTablesPage(this).verifyUsersShown(this.addedUsers, this.rowsBefore);
-});
+Then(
+  'every one of those users shows in the table',
+  async function (this: TestWorld) {
+    await webTablesPage(this).verifyUsersShown(
+      this.addedUsers,
+      this.rowsBefore,
+    );
+  },
+);
 
 Then(
-  'tabel hanya menampilkan user yang dicari',
+  'the table shows only the user searched for',
   async function (this: TestWorld) {
     await webTablesPage(this).verifyOnlyUserShown(
       testData.webTables().search.expectedEmail,
@@ -83,18 +92,18 @@ Then(
   },
 );
 
-Then('tabel tidak menampilkan user apa pun', async function (this: TestWorld) {
+Then('the table shows no users', async function (this: TestWorld) {
   await webTablesPage(this).verifyNoUserShown();
 });
 
-Then('user tersebut hilang dari tabel', async function (this: TestWorld) {
+Then('that user is gone from the table', async function (this: TestWorld) {
   await webTablesPage(this).verifyUserDeleted(
     testData.webTables().userToDelete,
     this.rowsBefore,
   );
 });
 
-Then('form Add menolak isian tersebut', async function (this: TestWorld) {
+Then('the Add form rejects that input', async function (this: TestWorld) {
   await webTablesPage(this).verifyAddFormRejected(
     this.rejectedUserField ? [this.rejectedUserField] : [],
     this.rowsBefore,
@@ -102,7 +111,7 @@ Then('form Add menolak isian tersebut', async function (this: TestWorld) {
 });
 
 Then(
-  'form Add menolak semua field yang kosong',
+  'the Add form rejects every empty field',
   async function (this: TestWorld) {
     await webTablesPage(this).verifyAllAddFieldsRejected(this.rowsBefore);
   },

@@ -39,11 +39,11 @@
   "longMobile": { "typed": "08123456789", "saved": "0812345678" },
   "requiredFields": ["First Name", "Last Name", "Gender", "Mobile"],
   "invalidInputs": {
-    "First Name kosong": { "field": "First Name", "value": "" },
-    "Last Name kosong": { "field": "Last Name", "value": "" },
-    "Mobile kurang dari 10 digit": { "field": "Mobile", "value": "081234567" },
-    "Mobile berisi huruf": { "field": "Mobile", "value": "abcdefghij" },
-    "email tanpa @": { "field": "Email", "value": "budi.example.com" },
-    "Gender tidak dipilih": { "field": "Gender" }
+    "empty First Name": { "field": "First Name", "value": "" },
+    "empty Last Name": { "field": "Last Name", "value": "" },
+    "Mobile under 10 digits": { "field": "Mobile", "value": "081234567" },
+    "Mobile with letters": { "field": "Mobile", "value": "abcdefghij" },
+    "email without @": { "field": "Email", "value": "budi.example.com" },
+    "no Gender selected": { "field": "Gender" }
   }
 }

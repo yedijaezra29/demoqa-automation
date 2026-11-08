@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Demoqa Tests · Local runner</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#catalog">Skip to the test list</a>
+    <header class="page-header">
+      <div class="brand">
+        <div>
+          <h1>Demoqa <span>Tests</span></h1>
+          <p id="workspace" class="workspace-location">
+            Loading the catalog from this workspace…
+          </p>
+        </div>
+      </div>
+      <nav class="header-actions" aria-label="Workspace sections">
+        <a href="#catalog">Test catalog</a>
+        <a href="#selection">Run selection</a>
+        <a href="#execution">Run results</a>
+        <button id="help" type="button">Guide & shortcuts</button>
+        <button id="theme" type="button">Dark theme</button>
+      </nav>
+    </header>
+    <main>
+      <div class="workspace-heading">
+        <h2>Test catalog</h2>
+        <span id="connection" class="connection">Connecting…</span>
+      </div>
+      <div id="notice" role="status" aria-live="polite">Reading features…</div>
+      <div id="load-error" hidden>
+        <p id="load-error-text"></p>
+        <button id="reload" type="button">Reload the catalog</button>
+      </div>
+      <aside class="guide" id="guide" aria-labelledby="guide-heading">
+        <div>
+          <h2 id="guide-heading">First time using the runner?</h2>
+          <p>
+            Start with one test. Check a scenario, review the order, then run
+            it. The HTML report is built when the run finishes.
+          </p>
+        </div>
+        <div class="inline">
+          <button id="guide-open" type="button">Read how to run tests</button>
+          <button
+            id="guide-dismiss"
+            type="button"
+            aria-label="Hide the getting started note"
+          >
+            Hide
+          </button>
+        </div>
+      </aside>
+      <div id="draft-banner" class="draft-banner" hidden>
+        <p id="draft-text"></p>
+        <div class="inline">
+          <button id="restore-draft" type="button">Restore selection</button>
+          <button id="discard-draft" type="button">Discard</button>
+        </div>
+      </div>
+      <div class="workspace" id="workspace-content" hidden>
+        <aside
+          class="feature-browser"
+          aria-labelledby="feature-browser-heading"
+        >
+          <div class="browser-heading">
+            <h2 id="feature-browser-heading">Features</h2>
+            <span id="feature-total"></span>
+          </div>
+          <nav id="feature-navigation" aria-label="Filter by feature"></nav>
+          <p class="browser-note">
+            Read straight from the .feature files in this workspace.
+          </p>
+        </aside>
+        <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
+          <div class="section-heading">
+            <div class="panel-title">
+              <span class="panel-number" aria-hidden="true">01</span>
+              <div>
+                <h2 id="catalog-heading">Test cases</h2>
+                <p>Check scenarios to build a run</p>
+              </div>
+            </div>
+            <span id="catalog-count"></span>
+          </div>
+          <div class="search-heading">
+            <label class="search-label" for="search">Search test cases</label
+            ><span>Shortcut <kbd>/</kbd></span>
+          </div>
+          <input
+            id="search"
+            type="search"
+            placeholder="TC number, scenario title, or @tag"
+          />
+          <div class="filter-row">
+            <div class="catalog-filters">
+              <div class="feature-filter-field">
+                <label for="feature-filter">Feature</label>
+                <div class="select-control">
+                  <select id="feature-filter">
+                    <option value="">All features</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <label class="check-control"
+              ><input id="selected-only" type="checkbox" />Selected only</label
+            >
+          </div>
+          <div class="catalog-actions">
+            <button id="select-visible" type="button">Select shown tests</button
+            ><button id="clear-selection" type="button">Clear selection</button>
+            <button id="undo-selection" type="button" disabled>Undo</button>
+            <button id="reset-filters" type="button">Reset filters</button>
+          </div>
+          <div class="catalog-meta">
+            <span id="filter-summary" role="status"></span>
+            <div class="inline">
+              <button id="expand-features" type="button">Expand all</button
+              ><button id="collapse-features" type="button">
+                Collapse all
+              </button>
+            </div>
+          </div>
+          <div id="features"></div>
+        </section>
+        <section
+          class="selection"
+          id="selection"
+          aria-labelledby="selection-heading"
+        >
+          <div class="selection-list-panel">
+            <div class="section-heading">
+              <div class="panel-title">
+                <span class="panel-number" aria-hidden="true">02</span>
+                <div>
+                  <h2 id="selection-heading">Selected tests</h2>
+                  <p>Set the order for this run</p>
+                </div>
+              </div>
+              <span id="selection-count">0 selected</span>
+            </div>
+            <p class="hint">
+              Tests run in the order of this list. Up and Down move a test.
+            </p>
+            <ol
+              id="chosen"
+              tabindex="0"
+              aria-label="Order of the selected tests"
+            ></ol>
+            <p id="chosen-scroll-hint" class="hint" hidden>
+              Scroll inside the list to see every selected test.
+            </p>
+          </div>
+          <div class="run-plan">
+            <h3>About to run</h3>
+            <p id="plan-summary">Pick tests from the feature list.</p>
+            <details id="plan-detail" hidden>
+              <summary>Show every test</summary>
+              <ol id="plan-cases"></ol>
+            </details>
+            <button class="primary" id="run" type="button" disabled>
+              Run selection
+            </button>
+            <button id="copy-plan" type="button" disabled>Copy run plan</button>
+            <p class="hint">
+              Tests open the live demoqa.com with the browser and settings from
+              this workspace's .env.
+            </p>
+          </div>
+          <div class="suite-form">
+            <h3>Save as a suite</h3>
+            <p class="hint">
+              Saved to test-suites.json, the same list npm run suite uses.
+            </p>
+            <label for="suite-select">Saved suites</label>
+            <div class="suite-picker">
+              <div class="select-control">
+                <select id="suite-select">
+                  <option value="">New suite</option>
+                </select>
+              </div>
+              <button id="load-suite" type="button" disabled>Load suite</button>
+            </div>
+            <label for="suite-name">Suite name</label>
+            <input
+              id="suite-name"
+              maxlength="100"
+              aria-describedby="suite-error"
+              placeholder="For example: Smoke"
+            />
+            <p id="suite-error" class="error-text" hidden></p>
+            <div class="inline">
+              <button id="save-suite" type="button">Save suite</button
+              ><button id="delete-suite" type="button" disabled>
+                Delete suite
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section
+        class="execution"
+        id="execution"
+        aria-labelledby="execution-heading"
+        data-phase="idle"
+      >
+        <div class="section-heading">
+          <div class="panel-title">
+            <span class="panel-number" aria-hidden="true">03</span>
+            <div>
+              <h2 id="execution-heading">Run results</h2>
+              <p id="execution-subtitle">Test status and failure details</p>
+            </div>
+          </div>
+          <div class="inline">
+            <button id="prepare-failed" type="button" disabled>
+              Select failed tests
+            </button>
+            <button id="export-results" type="button" disabled>
+              Export summary
+            </button>
+            <button id="show-last-run" type="button" hidden>
+              Show last results
+            </button>
+            <button id="clear-results" type="button" disabled>
+              Clear results
+            </button>
+            <a id="report" href="/report" target="_blank" rel="noopener" hidden
+              >Open HTML report</a
+            ><button id="stop" type="button" disabled>Stop run</button>
+          </div>
+        </div>
+        <p id="run-status" role="status" aria-live="polite">
+          No results yet. Pick tests to start a run.
+        </p>
+        <progress
+          id="progress"
+          value="0"
+          max="1"
+          aria-label="Test cases finished"
+        ></progress>
+        <div
+          class="result-toolbar"
+          id="result-toolbar"
+          hidden
+          aria-label="Filter run results"
+        >
+          <button type="button" data-result-filter="ALL" aria-pressed="true">
+            All <span id="count-all">0</span>
+          </button>
+          <button
+            type="button"
+            data-result-filter="FAILED"
+            aria-pressed="false"
+          >
+            Failed <span id="count-failed">0</span>
+          </button>
+          <button
+            type="button"
+            data-result-filter="PASSED"
+            aria-pressed="false"
+          >
+            Passed <span id="count-passed">0</span>
+          </button>
+          <button type="button" data-result-filter="OTHER" aria-pressed="false">
+            Other <span id="count-other">0</span>
+          </button>
+        </div>
+        <div id="results"></div>
+        <p id="result-empty" class="empty-state">
+          Results show up here after you run tests.
+        </p>
+        <details class="logs">
+          <summary>Process log</summary>
+          <label for="log-search">Search log lines</label>
+          <input
+            id="log-search"
+            type="search"
+            placeholder="Error message or test name"
+          />
+          <p id="log-count" class="hint" role="status"></p>
+          <pre id="log">The log appears when a run starts.</pre>
+        </details>
+      </section>
+    </main>
+    <dialog id="help-dialog" aria-labelledby="help-heading">
+      <div class="dialog-heading">
+        <h2 id="help-heading">Working with Demoqa Tests</h2>
+        <button type="button" data-close-dialog>Close</button>
+      </div>
+      <div class="help-section">
+        <h3>Start with one scenario</h3>
+        <p>
+          Search by TC number or scenario title. Open a feature, then check a
+          test. Steps shows a scenario's steps before you pick it.
+        </p>
+        <h3>Check the order before running</h3>
+        <p>
+          Selected tests keeps the run order. Up and Down move a test, Remove
+          takes it out of the selection.
+        </p>
+        <p>
+          Read About to run before you press Run. Tests open the live
+          demoqa.com, so they need an internet connection.
+        </p>
+        <h3>Reuse a selection as a suite</h3>
+        <p>
+          Name the selection and save it as a suite. Suites are stored in
+          test-suites.json, so npm run suite in the terminal runs the same list.
+          This browser also remembers your last selection for this workspace.
+        </p>
+        <h3>Read the results</h3>
+        <p>
+          Filter by Failed to read the cause and open the code in VS Code.
+          Select failed tests replaces the selection with only the failed ones.
+          Export summary downloads statuses and failure reasons, without the
+          process log.
+        </p>
+        <h3>Stopping a run</h3>
+        <p>
+          Stop run asks Cucumber to stop and waits for the browser to close. A
+          stopped run does not build a new report. Its messages and summary are
+          still archived in reports/ui-runs.
+        </p>
+      </div>
+      <div class="shortcuts">
+        <h3>Keyboard shortcuts</h3>
+        <p class="hint">
+          Mac: <kbd>⌥</kbd> is the Option key. Windows/Linux: use
+          <kbd>Alt</kbd>. <kbd>/</kbd>, <kbd>?</kbd>, and <kbd>Esc</kbd> work on
+          both.
+        </p>
+        <dl>
+          <dt><kbd>/</kbd></dt>
+          <dd>Focus the test search</dd>
+          <dt><kbd>?</kbd></dt>
+          <dd>Open this guide</dd>
+          <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>1</kbd></dt>
+          <dd>Go to the test catalog</dd>
+          <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>2</kbd></dt>
+          <dd>Go to the selected tests</dd>
+          <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>3</kbd></dt>
+          <dd>Go to the run results</dd>
+          <dt><kbd>Esc</kbd></dt>
+          <dd>Close a dialog</dd>
+        </dl>
+      </div>
+    </dialog>
+    <dialog id="preview-dialog" aria-labelledby="preview-heading">
+      <div class="dialog-heading">
+        <h2 id="preview-heading">Test steps</h2>
+        <button type="button" data-close-dialog>Close</button>
+      </div>
+      <p id="preview-name"></p>
+      <p id="preview-meta" class="hint"></p>
+      <ol id="preview-steps"></ol>
+      <p class="hint">
+        Read from the local .feature file. This does not run the test.
+      </p>
+    </dialog>
+    <footer>
+      Demoqa Tests · Local runner
+      <span>Only reachable from this computer (127.0.0.1).</span>
+    </footer>
+  </body>
+</html>

@@ -2,56 +2,56 @@
 Feature: Web Tables
 
   Background:
-    Given user membuka halaman Web Tables
+    Given the user opens the Web Tables page
 
   @WEBTABLES-01 @positive
-  Scenario: Menambahkan banyak user sekaligus
-    When user menambahkan semua user dari data test
-    Then semua user tersebut tampil di tabel
+  Scenario: Add several users at once
+    When the user adds every user from the test data
+    Then every one of those users shows in the table
 
   @WEBTABLES-02 @positive
-  Scenario: Mencari user yang sudah ditambahkan
-    Given user menambahkan semua user dari data test
-    When user mencari salah satu user lewat kotak search
-    Then tabel hanya menampilkan user yang dicari
+  Scenario: Search for a user that was added
+    Given the user adds every user from the test data
+    When the user searches for one of those users
+    Then the table shows only the user searched for
 
   @WEBTABLES-03 @positive
-  Scenario: Menghapus user dari tabel
-    When user menghapus salah satu user
-    Then user tersebut hilang dari tabel
+  Scenario: Delete a user from the table
+    When the user deletes one user
+    Then that user is gone from the table
 
   @WEBTABLES-04 @negative
-  Scenario: Mencari user yang tidak ada di tabel
-    When user mencari nama yang tidak ada di tabel
-    Then tabel tidak menampilkan user apa pun
+  Scenario: Search for a user that is not in the table
+    When the user searches for a name that is not in the table
+    Then the table shows no users
 
   @negative
-  Scenario Outline: Form Add menolak <kasus>
-    When user mengisi form Add dengan "<kasus>"
-    And user menekan Submit di form Add
-    Then form Add menolak isian tersebut
+  Scenario Outline: Add form rejects <case>
+    When the user fills in the Add form with "<case>"
+    And the user clicks Submit on the Add form
+    Then the Add form rejects that input
 
     @WEBTABLES-05
     Examples:
-      | kasus         |
-      | email tanpa @ |
+      | case            |
+      | email without @ |
 
     @WEBTABLES-06
     Examples:
-      | kasus             |
-      | First Name kosong |
+      | case             |
+      | empty First Name |
 
     @WEBTABLES-07
     Examples:
-      | kasus            |
-      | Age berisi huruf |
+      | case             |
+      | Age with letters |
 
     @WEBTABLES-08
     Examples:
-      | kasus               |
-      | Salary berisi huruf |
+      | case                |
+      | Salary with letters |
 
   @WEBTABLES-09 @negative
-  Scenario: Form Add menolak isian kosong
-    When user menekan Submit di form Add tanpa mengisi apa pun
-    Then form Add menolak semua field yang kosong
+  Scenario: Add form rejects an empty submission
+    When the user clicks Submit on the Add form without filling anything in
+    Then the Add form rejects every empty field

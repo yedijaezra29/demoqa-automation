@@ -29,7 +29,7 @@ async function generateReport(payload = loadPayload()): Promise<string> {
     writeFileSync(file, await prerender(file));
   } catch (error) {
     console.warn(
-      `Report HTML tidak di-pre-render, preview file akan tampil kosong: ${(error as Error).message}`,
+      `HTML report was not pre-rendered, so file previews will show a blank page: ${(error as Error).message}`,
     );
   }
   return file;
@@ -38,7 +38,7 @@ async function generateReport(payload = loadPayload()): Promise<string> {
 function loadPayload(): ReportPayload {
   if (!existsSync(MESSAGES_FILE)) {
     throw new Error(
-      `${MESSAGES_FILE} tidak ada. Jalankan test dulu, mis. npm test.`,
+      `${MESSAGES_FILE} not found. Run the tests first, for example npm test.`,
     );
   }
 
@@ -52,7 +52,7 @@ function loadPayload(): ReportPayload {
 
 function openReport(file = resolve(REPORT_FILE)): void {
   if (!existsSync(file)) {
-    throw new Error(`${file} tidak ada. Jalankan npm test dulu.`);
+    throw new Error(`${file} not found. Run npm test first.`);
   }
 
   const [command, args] =
@@ -63,7 +63,7 @@ function openReport(file = resolve(REPORT_FILE)): void {
         : ['xdg-open', [file]];
 
   spawn(command, args, { detached: true, stdio: 'ignore' })
-    .on('error', () => console.log(`Buka report secara manual: ${file}`))
+    .on('error', () => console.log(`Open the report manually: ${file}`))
     .unref();
 }
 
@@ -99,11 +99,11 @@ function shouldOpen(): boolean {
 
 function clean(): void {
   if (!existsSync(REPORTS_DIR)) {
-    console.log(`${REPORTS_DIR}/ sudah kosong.`);
+    console.log(`${REPORTS_DIR}/ is already empty.`);
     return;
   }
   rmSync(REPORTS_DIR, { recursive: true, force: true });
-  console.log(`${REPORTS_DIR}/ dihapus.`);
+  console.log(`${REPORTS_DIR}/ deleted.`);
 }
 
 function readJson<T>(file: string): T | undefined {
@@ -120,7 +120,7 @@ async function main(): Promise<number> {
   switch (command) {
     case 'run':
       if (!argument) {
-        console.error('Pemakaian: cli.ts run <npm-script> [argumen cucumber]');
+        console.error('Usage: cli.ts run <npm-script> [cucumber arguments]');
         return 1;
       }
       return runAndReport(argument, rest);
@@ -135,7 +135,7 @@ async function main(): Promise<number> {
       return 0;
     default:
       console.error(
-        'Pemakaian: cli.ts <run <npm-script> | generate | open | clean>',
+        'Usage: cli.ts <run <npm-script> | generate | open | clean>',
       );
       return 1;
   }

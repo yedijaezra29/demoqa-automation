@@ -20,10 +20,10 @@ test('toHaveText with one value', () => {
       ].join('\n'),
     ),
     [
-      'Teks tidak sesuai',
-      'Seharusnya: "Dropped!!"',
-      'Tertulis: "Dropped!"',
-      'Elemen: #droppable',
+      'Text does not match',
+      'Expected: "Dropped!!"',
+      'Actual: "Dropped!"',
+      'Element: #droppable',
     ],
   );
 });
@@ -48,10 +48,10 @@ test('toHaveText with an array diff', () => {
       ].join('\n'),
     ),
     [
-      'Teks tidak sesuai',
-      'Seharusnya: "Vegaa"',
-      'Tertulis: "Vega"',
-      'Elemen: row › cell',
+      'Text does not match',
+      'Expected: "Vegaa"',
+      'Actual: "Vega"',
+      'Element: row › cell',
     ],
   );
 });
@@ -69,10 +69,10 @@ test('toHaveCount keeps the locator', () => {
       ].join('\n'),
     ),
     [
-      'Jumlah elemen tidak sesuai',
-      'Seharusnya: 9',
-      'Tertulis: 8',
-      'Elemen: row',
+      'Element count does not match',
+      'Expected: 9',
+      'Actual: 8',
+      'Element: row',
     ],
   );
 });
@@ -83,7 +83,7 @@ test('toBeVisible on a missing element', () => {
       [
         'Error: expect(locator).toBeVisible() failed',
         '',
-        "Locator: getByRole('button', { name: 'Simpan' })",
+        "Locator: getByRole('button', { name: 'Save' })",
         'Expected: visible',
         'Timeout: 15000ms',
         'Error: element(s) not found',
@@ -91,8 +91,8 @@ test('toBeVisible on a missing element', () => {
       ].join('\n'),
     ),
     [
-      'Elemen tidak terlihat di layar, elemen tidak ditemukan di halaman',
-      'Elemen: button "Simpan"',
+      'Element is not visible, element not found on the page',
+      'Element: button "Save"',
     ],
   );
 });
@@ -115,9 +115,9 @@ test('toMatchObject on a plain value', () => {
       ].join('\n'),
     ),
     [
-      'Nilai tidak sesuai',
-      'Seharusnya: "height": 200',
-      'Tertulis: "height": 150',
+      'Value does not match',
+      'Expected: "height": 200',
+      'Actual: "height": 150',
     ],
   );
 });
@@ -132,7 +132,7 @@ test('click timeout names the action and the element', () => {
         STACK,
       ].join('\n'),
     ),
-    ['Tidak bisa mengklik dalam 15 detik', 'Elemen: button "Submit"'],
+    ['Could not click within 15 seconds', 'Element: button "Submit"'],
   );
 });
 
@@ -146,7 +146,7 @@ test('waitFor hidden timeout', () => {
         '    14 × locator resolved to visible <div role="dialog">…</div>',
       ].join('\n'),
     ),
-    ['Elemen masih terlihat setelah 15 detik', 'Elemen: dialog'],
+    ['Element is still visible after 15 seconds', 'Element: dialog'],
   );
 });
 
@@ -155,7 +155,7 @@ test('long locators read as a path', () => {
     describeLocator(
       "getByRole('dialog', { name: 'Thanks' }).getByRole('row').filter({ has: getByRole('cell', { name: 'Gender', exact: true }) }).getByRole('cell').nth(1)",
     ),
-    'dialog "Thanks" › row yang berisi cell "Gender" › cell ke-2',
+    'dialog "Thanks" › row containing cell "Gender" › cell #2',
   );
 });
 
@@ -163,22 +163,22 @@ test('plain errors stay as they are', () => {
   assert.deepEqual(reasons('Error: Resizable box is not visible\n' + STACK), [
     'Resizable box is not visible',
   ]);
-  assert.deepEqual(reasons(undefined), ['Gagal tanpa pesan error']);
+  assert.deepEqual(reasons(undefined), ['Failed without an error message']);
 });
 
 test('UIAssert.text', () => {
   assert.deepEqual(
     reasons(
       [
-        'Error: Nilai Gender di popup konfirmasi should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 48, elapsed: 5003ms, timeout: 5000ms',
+        'Error: Gender value in the confirmation popup should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 48, elapsed: 5003ms, timeout: 5000ms',
         STACK,
       ].join('\n'),
     ),
     [
-      'Teks tidak sesuai',
-      'Seharusnya: "Female"',
-      'Tertulis: "Male"',
-      'Elemen: Nilai Gender di popup konfirmasi',
+      'Text does not match',
+      'Expected: "Female"',
+      'Actual: "Male"',
+      'Element: Gender value in the confirmation popup',
     ],
   );
 });
@@ -186,13 +186,13 @@ test('UIAssert.text', () => {
 test('UIAssert.texts shows only the cells that differ', () => {
   assert.deepEqual(
     reasons(
-      'Error: Baris user a@b.c should display ["Cierra","Vegaa",""] | last attempt: Expected ["Cierra","Vegaa",""], received ["Cierra","Vega",""] | attempts: 3, elapsed: 5000ms, timeout: 5000ms',
+      'Error: Row for user a@b.c should display ["Cierra","Vegaa",""] | last attempt: Expected ["Cierra","Vegaa",""], received ["Cierra","Vega",""] | attempts: 3, elapsed: 5000ms, timeout: 5000ms',
     ),
     [
-      'Teks tidak sesuai',
-      'Seharusnya: "Vegaa"',
-      'Tertulis: "Vega"',
-      'Elemen: Baris user a@b.c',
+      'Text does not match',
+      'Expected: "Vegaa"',
+      'Actual: "Vega"',
+      'Element: Row for user a@b.c',
     ],
   );
 });
@@ -200,13 +200,13 @@ test('UIAssert.texts shows only the cells that differ', () => {
 test('UIAssert.count', () => {
   assert.deepEqual(
     reasons(
-      'Error: Baris tabel should have 4 element(s) | last attempt: Expected 4, received 3 | attempts: 50, elapsed: 5001ms, timeout: 5000ms',
+      'Error: Table rows should have 4 element(s) | last attempt: Expected 4, received 3 | attempts: 50, elapsed: 5001ms, timeout: 5000ms',
     ),
     [
-      'Jumlah elemen tidak sesuai',
-      'Seharusnya: 4',
-      'Tertulis: 3',
-      'Elemen: Baris tabel',
+      'Element count does not match',
+      'Expected: 4',
+      'Actual: 3',
+      'Element: Table rows',
     ],
   );
 });
@@ -215,15 +215,15 @@ test('UIAssert with a Playwright timeout in the last attempt', () => {
   assert.deepEqual(
     reasons(
       [
-        'Error: Popup konfirmasi should contain text "Thanks" | last attempt: locator.textContent: Timeout 15000ms exceeded.',
+        'Error: Confirmation popup should contain text "Thanks" | last attempt: locator.textContent: Timeout 15000ms exceeded.',
         'Call log:',
         "  - waiting for getByRole('dialog')",
         ' | attempts: 1, elapsed: 15002ms, timeout: 5000ms',
       ].join('\n'),
     ),
     [
-      'Teks tidak memuat yang diharapkan, elemen tidak ditemukan di halaman',
-      'Elemen: Popup konfirmasi',
+      'Text does not contain the expected value, element not found on the page',
+      'Element: Confirmation popup',
     ],
   );
 });
@@ -233,6 +233,6 @@ test('UIAssert.visible', () => {
     reasons(
       'Error: Form Registration should be visible | last attempt: Element is not visible | attempts: 50, elapsed: 5000ms, timeout: 5000ms',
     ),
-    ['Elemen tidak terlihat di layar', 'Elemen: Form Registration'],
+    ['Element is not visible', 'Element: Form Registration'],
   );
 });

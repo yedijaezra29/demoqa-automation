@@ -52,7 +52,7 @@ export class WebTablesPage {
       const rejected = await this.rejectedFields();
 
       throw new Error(
-        `Form Registration tidak tertutup setelah Submit untuk ${user.email}. Field yang ditolak: ${rejected.join(', ') || 'tidak diketahui'}`,
+        `Registration form did not close after Submit for ${user.email}. Rejected fields: ${rejected.join(', ') || 'unknown'}`,
       );
     }
   }
@@ -99,7 +99,7 @@ export class WebTablesPage {
     await UIAssert.count(
       this.locators.rows,
       rowsBefore + users.length,
-      'Baris tabel',
+      'Table rows',
     );
 
     for (const user of users) {
@@ -114,29 +114,29 @@ export class WebTablesPage {
           user.department,
           '',
         ],
-        `Baris user ${user.email}`,
+        `Row for user ${user.email}`,
       );
     }
   }
 
   async verifyOnlyUserShown(email: string): Promise<void> {
-    await UIAssert.count(this.locators.rows, 1, 'Baris tabel');
+    await UIAssert.count(this.locators.rows, 1, 'Table rows');
     await UIAssert.visible(
       this.locators.rowByEmail(email),
-      `Baris user ${email}`,
+      `Row for user ${email}`,
     );
   }
 
   async verifyNoUserShown(): Promise<void> {
-    await UIAssert.count(this.locators.rows, 0, 'Baris tabel');
+    await UIAssert.count(this.locators.rows, 0, 'Table rows');
   }
 
   async verifyUserDeleted(email: string, rowsBefore: number): Promise<void> {
     await UIAssert.detached(
       this.locators.rowByEmail(email),
-      `Baris user ${email}`,
+      `Row for user ${email}`,
     );
-    await UIAssert.count(this.locators.rows, rowsBefore - 1, 'Baris tabel');
+    await UIAssert.count(this.locators.rows, rowsBefore - 1, 'Table rows');
   }
 
   async verifyAddFormRejected(
@@ -148,15 +148,15 @@ export class WebTablesPage {
         this.locators.field(field),
         'border-color',
         INVALID_RED,
-        `Field ${field} di form Registration`,
+        `${field} field in the Registration form`,
       );
     }
     await UIAssert.attached(
       this.locators.invalidFields,
-      'Field yang ditolak di form Registration',
+      'Rejected fields in the Registration form',
     );
     await UIAssert.visible(this.locators.form, 'Form Registration');
-    await UIAssert.count(this.locators.rows, rowsBefore, 'Baris tabel');
+    await UIAssert.count(this.locators.rows, rowsBefore, 'Table rows');
   }
 
   async verifyAllAddFieldsRejected(rowsBefore: number): Promise<void> {
