@@ -1,5 +1,5 @@
 try {
-  process.loadEnvFile();
+  process.loadEnvFile(process.env.RUNNER_ENV_FILE);
 } catch {}
 
 const browsers = ['chromium', 'firefox', 'webkit'] as const;

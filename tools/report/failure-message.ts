@@ -53,6 +53,7 @@ const UI_ASSERT_PHRASE: [RegExp, string][] = [
   [/ should contain text "/, 'Text does not contain the expected value'],
   [/ should not contain "/, 'Text contains a value it should not'],
   [/ should have value "/, 'Field value does not match'],
+  [/ should match \//, 'Value does not match the expected format'],
   [/ should have \d+ element\(s\)$/, 'Element count does not match'],
   [/ should have CSS /, 'CSS value does not match'],
   [/ should have class "/, 'Element class does not match'],
@@ -71,10 +72,12 @@ const UI_ASSERT_PHRASE: [RegExp, string][] = [
 ];
 
 // Format from src/core/UIAssert.ts: "<what should hold> | last attempt: <detail> | attempts: ...".
-const UI_ASSERT =
-  /^(.*?) \| last attempt: ([\s\S]*) \| attempts: \d+, elapsed: \d+ms, timeout: \d+ms\s*$/;
+const UI_ASSERT_END =
+  / \| attempts: \d+, elapsed: \d+ms, timeout: \d+ms(?: \| locator: [^\n]*)?(?=\n|$)/g;
+const UI_ASSERT = /^(.*?) \| last attempt: ([\s\S]*)$/;
 
 const MAX_VALUE_LENGTH = 160;
+const MAX_REASON_LENGTH = 300;
 
 export function reasons(message: string | undefined): string[] {
   if (!message) {
@@ -84,30 +87,43 @@ export function reasons(message: string | undefined): string[] {
   const body = stripAnsi(message)
     .replace(/\r/g, '')
     .split('\n')
-    .filter((line) => !/^\s+at /.test(line));
+    .filter((line) => !/^\s+at |^\s*(Caused by:|\[cause\])/.test(line));
   const head = (body[0] ?? '')
-    .replace(/^\s*(Error|AssertionError|TimeoutError):\s*/, '')
+    .replace(/^\s*(Error|AssertionError(?: \[\w+\])?|TimeoutError):\s*/, '')
     .trim();
 
-  return (
-    uiAssertReasons([head, ...body.slice(1)].join('\n').replace(/\n+$/, '')) ??
+  const specialized =
     expectReasons(head, body) ??
-    timeoutReasons(head, body) ?? [
-      shorten(head || 'Failed without an error message'),
-    ]
-  );
+    assertReasons(head, body) ??
+    timeoutReasons(head, body);
+  if (specialized) return specialized;
+
+  const parts = [head, ...body.slice(1)].join('\n').split(UI_ASSERT_END);
+  const summaries = parts
+    .flatMap((part) =>
+      parts.length === 1 ? part.split(/; (?=[^\n;]+ should )/) : [part],
+    )
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .flatMap((part) => {
+      const assertion = uiAssertReasons(part);
+      if (assertion) return assertion;
+      const lines = part.split('\n');
+      const checks = lines.flatMap((line) => uiAssertReasons(line) ?? []);
+      return checks.length ? checks : claims(lines[0]);
+    });
+  return summaries.length ? summaries : ['Failed without an error message'];
 }
 
 function uiAssertReasons(message: string): string[] | undefined {
   const match = UI_ASSERT.exec(message);
-  if (!match) {
-    return undefined;
-  }
-
-  const [, claim, detail] = match;
-  const phrase =
-    UI_ASSERT_PHRASE.find(([pattern]) => pattern.test(claim))?.[1] ??
-    shorten(claim);
+  if (!match && message.includes('\n')) return undefined;
+  const claim = match?.[1] ?? message;
+  const detail = match?.[2] ?? '';
+  const mapped = UI_ASSERT_PHRASE.find(([pattern]) => pattern.test(claim))?.[1];
+  if (!match && !mapped) return undefined;
+  if (!mapped && !claim.includes(' should ')) return claims(claim);
+  const phrase = mapped ?? shorten(claim);
   const element = claim.startsWith('URL ')
     ? undefined
     : claim.split(' should ')[0];
@@ -304,6 +320,31 @@ function diffPairs(body: string[]): [string, string][] {
   );
 }
 
+function assertReasons(head: string, body: string[]): string[] | undefined {
+  if (!/^Expected values to be (strictly )?(deep-)?equal/.test(head))
+    return undefined;
+  const lines = body.slice(1).filter((line) => /^[+-] {2,}\S/.test(line));
+  return [
+    'Value does not match',
+    ...lines.map(
+      (line) =>
+        `${line.startsWith('-') ? 'Expected:' : 'Actual:'} ${shorten(line.slice(1).trim())}`,
+    ),
+  ];
+}
+
+function claims(text: string): string[] {
+  return text
+    .split('; ')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) =>
+      part.length > MAX_REASON_LENGTH
+        ? `${part.slice(0, MAX_REASON_LENGTH - 1)}…`
+        : part,
+    );
+}
+
 function shorten(text: string): string {
   return text.length > MAX_VALUE_LENGTH
     ? `${text.slice(0, MAX_VALUE_LENGTH - 1)}…`
@@ -311,5 +352,8 @@ function shorten(text: string): string {
 }
 
 function stripAnsi(text: string): string {
-  return text.replace(/\u001b\[[0-9;]*m/g, '');
+  return text
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
+    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
 }

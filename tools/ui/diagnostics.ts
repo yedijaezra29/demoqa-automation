@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 
 import { reasons } from '../report/failure-message.ts';
+import { readTriageRules, triage } from '../report/triage.ts';
+import { knownResult, readKnownDefects } from '../report/known-defects.ts';
 import type { RunState } from './runner.ts';
 
 export function sourceLink(
@@ -54,12 +56,63 @@ export function messageLinks(root: string, message: string) {
   });
 }
 
+export function triageRulesFile(root: string): string {
+  return join(root, 'tools/report/triage-rules.json');
+}
+
+export function runTriage(root: string, state: RunState) {
+  const plan = new Map(
+    (state.plan?.cases ?? []).map((item) => [item.id, item]),
+  );
+  return triage(
+    state.cases.map((item, index) => {
+      const info = plan.get(item.id);
+      const failure = item.screenshots
+        .map((shot) => shot.failure)
+        .lastIndexOf(true);
+      const shot = failure >= 0 ? failure : item.screenshots.length - 1;
+      return {
+        key: item.id,
+        code: info?.code || item.id,
+        status: item.status,
+        message: item.error,
+        errorType: item.errorType,
+        shot:
+          state.id && item.status === 'FAILED' && shot >= 0
+            ? `/api/screenshot?run=${encodeURIComponent(state.id)}&case=${index}&n=${shot}`
+            : undefined,
+      };
+    }),
+    readTriageRules(triageRulesFile(root)),
+    readKnownDefects(),
+  );
+}
+
 export function diagnosticState(root: string, state: RunState) {
+  const planned = new Map(state.plan?.cases.map((item) => [item.id, item]));
+  const known = readKnownDefects();
+  const triageResult = runTriage(root, state);
+  const groupOf = new Map(
+    triageResult.causes.flatMap((cause) =>
+      cause.keys.map((key) => [key, cause.group] as const),
+    ),
+  );
   return {
     ...state,
+    triage: triageResult,
     logLinks: messageLinks(root, state.log),
     cases: state.cases.map((item) => ({
       ...item,
+      known: knownResult(
+        {
+          code: planned.get(item.id)?.code ?? '',
+          status: item.status,
+          message: item.error,
+          errorType: item.errorType,
+        },
+        known,
+        groupOf.get(item.id),
+      ),
       reasons: item.error ? reasons(item.error) : [],
       links: messageLinks(root, item.error ?? '').map(
         (entry) => entry.location,
@@ -72,7 +125,7 @@ export function diagnosticState(root: string, state: RunState) {
         ),
       })),
       scenario: (() => {
-        const info = state.plan?.cases.find((entry) => entry.id === item.id);
+        const info = planned.get(item.id);
         return info && sourceLink(root, info.file, info.line);
       })(),
     })),

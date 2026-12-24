@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { DroppableTab } from '../features/droppable/droppable.locators.ts';
 import type { FormField } from '../features/practice-form/practice-form.locators.ts';
 import type { UserField } from '../features/web-tables/web-tables.locators.ts';
+import { dataPath, type DataSet } from './data-files.ts';
 
 export interface User {
   firstName: string;
@@ -67,16 +68,15 @@ interface PracticeFormData {
   invalidInputs: Record<string, InvalidInput>;
 }
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T;
+function readJson<T>(name: DataSet): T {
+  return JSON.parse(readFileSync(dataPath(name), 'utf8')) as T;
 }
 
 export const testData = {
-  webTables: (): WebTablesData => readJson('test-data/web-tables.json'),
-  droppable: (): DroppableData => readJson('test-data/droppable.json'),
-  resizable: (): ResizableData => readJson('test-data/resizable.json'),
-  practiceForm: (): PracticeFormData =>
-    readJson('test-data/practice-form.json'),
+  webTables: (): WebTablesData => readJson('web-tables'),
+  droppable: (): DroppableData => readJson('droppable'),
+  resizable: (): ResizableData => readJson('resizable'),
+  practiceForm: (): PracticeFormData => readJson('practice-form'),
 };
 
 export function pick<T>(cases: Record<string, T>, name: string): T {

@@ -1,5 +1,7 @@
 import type { Locator, Page } from 'playwright';
 
+import { findNormalizedMatch, recordTextWarning } from './text-warnings.ts';
+
 export class UIAssert {
   private static readonly DEFAULT_TIMEOUT = 5000;
   private static readonly POLL_INTERVAL = 100;
@@ -161,6 +163,28 @@ export class UIAssert {
       `${elementName} should display "${expectedText}"`,
       timeout,
     );
+  }
+
+  // A difference in case, spacing, or punctuation passes and is recorded as a warning.
+  static async looseText(
+    locator: Locator,
+    expectedText: string,
+    elementName: string,
+    timeout: number = UIAssert.DEFAULT_TIMEOUT,
+  ): Promise<void> {
+    try {
+      await UIAssert.text(locator, expectedText, elementName, timeout);
+    } catch (error) {
+      if (UIAssert.isFatal(error)) throw error;
+      const areaText = (await locator.allInnerTexts()).join('\n');
+      const actual = findNormalizedMatch(areaText, expectedText);
+      if (actual === undefined) throw error;
+      recordTextWarning(locator.page(), {
+        element: elementName,
+        expected: expectedText,
+        actual,
+      });
+    }
   }
 
   // Compares the trimmed text of every matched element, in order.

@@ -5,7 +5,7 @@ export interface Timestamp {
   nanos: number;
 }
 
-interface Tag {
+export interface Tag {
   name: string;
 }
 
@@ -153,7 +153,7 @@ export function readEnvelopes(file: string): Envelope[] {
 
   if (corrupt) {
     console.warn(
-      `Skipped ${corrupt} broken line${corrupt === 1 ? '' : 's'} in ${file}. Do not run two test runs at once, because both write to the same file.`,
+      `Skipped ${corrupt} broken line${corrupt === 1 ? '' : 's'} in ${file}. Run one test process at a time, because every run writes to this file.`,
     );
   }
   return envelopes;

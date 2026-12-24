@@ -6,25 +6,33 @@ import {
   AfterAll,
   AfterStep,
   Before,
+  BeforeAll,
   BeforeStep,
   Status,
   setDefaultTimeout,
 } from '@cucumber/cucumber';
 
 import { env } from '../src/config/env.ts';
+import { takeTextWarnings } from '../src/core/text-warnings.ts';
 import { BrowserManager } from '../src/utils/browser.ts';
-import { FAILURE_SCREENSHOT } from '../tools/report/payload.ts';
+import { keepAwake } from '../src/utils/keep-awake.ts';
+import { TEXT_WARNING_MEDIA_TYPE } from '../tools/report/payload.ts';
 import {
   recordBrowserVersion,
   writeRunInfo,
 } from '../tools/report/run-info.ts';
-import type { TestWorld } from './world.ts';
+import { clearShots, type TestWorld } from './world.ts';
 
 const OUTCOME_STEP = 'Outcome';
 
 setDefaultTimeout(env.timeout * 4);
 
 const browserManagers = new WeakMap<TestWorld, BrowserManager>();
+
+BeforeAll(function () {
+  keepAwake();
+  clearShots();
+});
 
 Before({ name: 'Open browser' }, async function (this: TestWorld) {
   const manager = new BrowserManager();
@@ -41,6 +49,9 @@ BeforeStep(function (this: TestWorld, { pickleStep }) {
 });
 
 AfterStep(async function (this: TestWorld, { pickleStep, result }) {
+  if (result.status === Status.FAILED) {
+    await this.failureScreenshot();
+  }
   if (
     this.evidenceStep &&
     result.status === Status.PASSED &&
@@ -59,8 +70,11 @@ After(
     const video = this.page?.video();
 
     try {
-      if (result?.status === Status.FAILED && this.page) {
-        await this.screenshot(FAILURE_SCREENSHOT, { always: true });
+      if (result?.status === Status.FAILED) {
+        await this.failureScreenshot();
+      }
+      for (const warning of this.page ? takeTextWarnings(this.page) : []) {
+        this.attach(JSON.stringify(warning), TEXT_WARNING_MEDIA_TYPE);
       }
     } finally {
       await manager?.stop();

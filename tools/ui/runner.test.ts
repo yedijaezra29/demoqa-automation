@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import type { Envelope } from '@cucumber/messages';
 
+import { LATEST_REPORT_NAME } from '../report/paths.ts';
 import { installTasks } from '../vscode/setup.ts';
 import { catalog, planRun, type Case, type Plan } from './catalog.ts';
 import { Progress } from './progress.ts';
@@ -42,6 +43,19 @@ function fixture(): { root: string; clean: () => void } {
     '@demo\nFeature: Local demo\n  @DEMO-01\n  Scenario: Check the result\n    Given a local result exists\n',
   );
   return { root, clean: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+function writeLocalReport(root: string): void {
+  const dir = join(root, 'reports/2026-11-09/test-report-demo');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'test-report-demo.html'), '<h1>Local fixture</h1>');
+  writeFileSync(
+    join(root, 'reports', LATEST_REPORT_NAME),
+    JSON.stringify({
+      dir: '2026-11-09/test-report-demo',
+      html: 'test-report-demo.html',
+    }),
+  );
 }
 
 test('run plan keeps the selection order, drops duplicates, and rejects unknown IDs', () => {
@@ -223,10 +237,7 @@ test('Stop waits for the child to exit, builds no partial report, and keeps the 
     },
     report: async () => {
       await reportGate;
-      writeFileSync(
-        join(env.root, 'reports/test-report.html'),
-        '<h1>Local test fixture</h1>',
-      );
+      writeLocalReport(env.root);
       return 0;
     },
   });
@@ -286,10 +297,7 @@ test('the lock stays until the run report is built', async () => {
     report: async () => {
       reportStarted();
       await gate;
-      writeFileSync(
-        join(env.root, 'reports/test-report.html'),
-        '<h1>Local fixture</h1>',
-      );
+      writeLocalReport(env.root);
       return 0;
     },
   });
@@ -491,7 +499,8 @@ test('diagnostics show failure reasons and locations without changing the origin
           id: 'demo:4',
           status: 'FAILED',
           error: message,
-          steps: [{ text: 'Cek nama', status: 'FAILED', message }],
+          steps: [{ text: 'Check the name', status: 'FAILED', message }],
+          screenshots: [],
         },
       ],
     };

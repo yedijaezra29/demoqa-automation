@@ -2,8 +2,10 @@ node_modules/
 .env
 reports/*
 !reports/.gitkeep
+/history/
 *.log
 .DS_Store
 tools/vscode-extension/out/
 .vscode/tasks.json
 .vscode/tasks.json.backup
+.vscode/demoqa-ui-profiles.json

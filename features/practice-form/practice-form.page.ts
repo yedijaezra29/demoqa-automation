@@ -88,10 +88,10 @@ export class PracticeFormPage {
 
     await UIAssert.visible(popup, 'Confirmation popup');
     await UIAssert.css(popup, 'opacity', '1', 'Confirmation popup');
-    await UIAssert.containsText(
-      popup,
+    await UIAssert.looseText(
+      this.locators.confirmationTitle,
       CONFIRMATION_TITLE,
-      'Confirmation popup',
+      'Confirmation popup title',
     );
 
     for (const [label, value] of Object.entries(expected)) {

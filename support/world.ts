@@ -1,3 +1,7 @@
+import { rmSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { setWorldConstructor, World } from '@cucumber/cucumber';
 import type { Page } from 'playwright';
 
@@ -5,6 +9,13 @@ import type { DroppableTab } from '../features/droppable/droppable.locators.ts';
 import type { UserField } from '../features/web-tables/web-tables.locators.ts';
 import { env } from '../src/config/env.ts';
 import type { RequiredField, User } from '../test-data/test-data.ts';
+import {
+  FAILURE_SCREENSHOT,
+  SHOT_MEDIA_TYPE,
+} from '../tools/report/payload.ts';
+import { SHOTS_DIR } from '../tools/report/paths.ts';
+
+let shotCount = 0;
 
 export class TestWorld extends World {
   page!: Page;
@@ -25,6 +36,8 @@ export class TestWorld extends World {
 
   evidenceStep = false;
 
+  failureCaptured = false;
+
   async screenshot(
     name: string,
     { fullPage = true, always = false } = {},
@@ -35,9 +48,35 @@ export class TestWorld extends World {
 
     const image = await this.page.screenshot({ fullPage });
 
-    this.attach(image, { mediaType: 'image/png', fileName: name });
+    // The message stream only holds the file name, so it stays small and quick to read.
+    const file = `${String(++shotCount).padStart(5, '0')}.png`;
+    await mkdir(SHOTS_DIR, { recursive: true });
+    await writeFile(join(SHOTS_DIR, file), image);
+    this.attach(JSON.stringify({ file: `shots/${file}` }), {
+      mediaType: SHOT_MEDIA_TYPE,
+      fileName: name,
+    });
     this.screenshotsInStep++;
   }
+
+  async failureScreenshot(): Promise<void> {
+    if (!this.page || this.failureCaptured) {
+      return;
+    }
+    try {
+      await this.screenshot(FAILURE_SCREENSHOT, { always: true });
+      this.failureCaptured = true;
+    } catch (error) {
+      this.log(
+        `Could not take the failure screenshot: ${(error as Error).message.split('\n')[0]}`,
+      );
+    }
+  }
+}
+
+export function clearShots(): void {
+  rmSync(SHOTS_DIR, { recursive: true, force: true });
+  shotCount = 0;
 }
 
 setWorldConstructor(TestWorld);

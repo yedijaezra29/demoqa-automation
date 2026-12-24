@@ -17,6 +17,7 @@
     "src/**/*.ts",
     "components/**/*.ts",
     "test-data/**/*.ts",
+    "tools/lint/**/*.ts",
     "tools/report/**/*.ts",
     "tools/ui/**/*.ts",
     "tools/vscode/**/*.ts",

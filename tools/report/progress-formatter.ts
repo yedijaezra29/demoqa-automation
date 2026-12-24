@@ -12,6 +12,7 @@ import {
   type TestCaseFinished,
   type TestCaseStarted,
   type TestStepFinished,
+  type TestStepResult,
   type Timestamp,
   TestStepResultStatus,
 } from '@cucumber/messages';
@@ -127,6 +128,8 @@ export default class ProgressFormatter extends Formatter {
       this.onStepFinished(envelope.testStepFinished);
     } else if (envelope.testCaseFinished) {
       this.onCaseFinished(envelope.testCaseFinished);
+    } else if (envelope.testRunHookFinished) {
+      this.onRunHookFinished(envelope.testRunHookFinished.result);
     } else if (envelope.testRunFinished) {
       this.onRunFinished(envelope.testRunFinished.timestamp);
     }
@@ -333,6 +336,14 @@ export default class ProgressFormatter extends Formatter {
         location: `${this.path(state.pickle.uri)}:${this.scenarioLine(state.pickle)}`,
       });
     }
+  }
+
+  private onRunHookFinished(result: TestStepResult): void {
+    if (result.status !== TestStepResultStatus.FAILED) return;
+    const failed = this.statusColor(TestStepResultStatus.FAILED);
+
+    this.log(`${failed('✘')} A BeforeAll or AfterAll hook failed:\n`);
+    for (const line of reasons(result.message)) this.log(`      ${line}\n`);
   }
 
   private onRunFinished(timestamp: Timestamp): void {
