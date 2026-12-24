@@ -59,7 +59,8 @@ export class WebTablesPage {
 
   async openAddForm(): Promise<void> {
     await UIAction.click(this.locators.addButton);
-    await UIAction.waitForVisible(this.locators.form);
+    // Submitting while the form still fades in can leave it on the page, invisible, for good.
+    await UIAssert.css(this.locators.form, 'opacity', '1', 'Registration form');
   }
 
   async fillAddForm(user: User): Promise<void> {
