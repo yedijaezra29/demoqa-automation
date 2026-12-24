@@ -1,5 +1,12 @@
 import { sep } from 'node:path';
 
+import type { TextWarning } from '../../src/core/text-warnings.ts';
+import { caseIdentity, type Attempt, type CycleSummary } from './history.ts';
+import {
+  knownResult,
+  readKnownDefects,
+  type KnownMark,
+} from './known-defects.ts';
 import {
   toMillis,
   type Attachment,
@@ -13,10 +20,19 @@ import {
   type TestCase,
 } from './messages.ts';
 import { reasons } from './failure-message.ts';
+import { testCaseCode } from './test-case.ts';
+import {
+  errorTypeOf,
+  readTriageRules,
+  triage,
+  type TriageResult,
+  type TriageRule,
+} from './triage.ts';
+import { REPORTS_DIR } from './paths.ts';
 import type { RunInfo } from './run-info.ts';
 
-const REPORT_TITLE = 'demoqa Automation';
-const APPLICATION_NAME = 'demoqa.com';
+export const REPORT_TITLE = 'DemoQA Automation';
+export const APPLICATION_NAME = 'demoqa.com';
 
 const SEVERITY = [
   'FAILED',
@@ -35,21 +51,27 @@ const STATUS_MESSAGES: Record<string, string> = {
   AMBIGUOUS: 'More than one step definition matches this step.',
 };
 
-interface LogLine {
+export interface LogLine {
   level: string;
   message: string;
   time: number;
 }
 
-interface Screenshot {
-  id: string;
+export interface Screenshot {
+  file: string;
   name: string;
   time: number;
 }
 
+export type FileSource = { copy: string } | { base64: string };
+
 export const FAILURE_SCREENSHOT = 'Failure';
 
-interface ReportStep {
+export const SHOT_MEDIA_TYPE = 'text/x.demoqa-shot';
+
+export const TEXT_WARNING_MEDIA_TYPE = 'application/x.demoqa-text-warning+json';
+
+export interface ReportStep {
   index: number;
   kind: 'HOOK' | 'STEP';
   keyword: string;
@@ -59,12 +81,14 @@ interface ReportStep {
   startTime: number;
   durationMs: number;
   message: string;
+  errorType: string;
   stackTrace: string;
   logs: LogLine[];
   screenshots: Screenshot[];
 }
 
-interface ReportCase {
+export interface ReportCase {
+  key: string;
   code: string;
   name: string;
   description: string;
@@ -77,16 +101,16 @@ interface ReportCase {
   endTime: number;
   durationMs: number;
   message: string;
+  errorType: string;
   reason: string;
   failedStep: string;
-  stepCount: number;
-  passedSteps: number;
-  failedSteps: number;
-  skippedSteps: number;
+  shot: string;
   steps: ReportStep[];
+  known?: KnownMark;
+  warnings?: TextWarning[];
 }
 
-interface Anomaly {
+export interface Anomaly {
   level: 'FAILED' | 'ERROR' | 'WARNING';
   message: string;
   stackTrace: string;
@@ -99,6 +123,7 @@ interface Anomaly {
 
 export interface ReportPayload {
   title: string;
+  language?: 'id' | 'en';
   application: string;
   generatedAt: number;
   run: {
@@ -112,15 +137,10 @@ export interface ReportPayload {
   features: string[];
   summary: Record<string, number>;
   testCases: ReportCase[];
-  screenshots: (Screenshot & {
-    testCase: string;
-    code: string;
-    caseIndex: number;
-    step: string;
-    status: string;
-  })[];
   anomalies: Anomaly[];
-  assets: Record<string, string>;
+  triage: TriageResult;
+  sources?: Record<string, FileSource>;
+  overview?: CycleSummary;
 }
 
 interface StepRun {
@@ -148,6 +168,7 @@ export function buildPayload(
   envelopes: Envelope[],
   runInfo: Partial<RunInfo>,
   playwrightVersion: string,
+  rules: TriageRule[] = readTriageRules(),
 ): ReportPayload {
   const index = new MessageIndex(envelopes);
   const assets = new AssetStore();
@@ -160,25 +181,37 @@ export function buildPayload(
   const testCases = finalRuns.map((run, position) =>
     describeCase(index, assets, run, position),
   );
+  const codes = new Map<string, number>();
+  testCases.forEach((item) => {
+    const seen = (codes.get(item.code) ?? 0) + 1;
+    codes.set(item.code, seen);
+    item.key = seen > 1 ? `${item.code}~${seen}` : item.code;
+  });
 
-  testCases.forEach((item, caseIndex) =>
-    anomalies.push(...caseAnomalies(item, caseIndex)),
+  const known = readKnownDefects();
+  const triageResult = triage(
+    testCases.map((item) => ({
+      key: item.key,
+      code: item.code,
+      status: item.status,
+      message: item.message,
+      errorType: item.errorType,
+      shot: item.shot,
+    })),
+    rules,
+    known,
   );
-  anomalies.push(...retryAnomalies(index, testCases, finalRuns));
-  anomalies.push(...index.runHookFailures);
-
-  const screenshots = testCases.flatMap((item, caseIndex) =>
-    item.steps.flatMap((step) =>
-      step.screenshots.map((shot) => ({
-        ...shot,
-        testCase: item.name,
-        code: item.code,
-        caseIndex,
-        step: stepLabel(step),
-        status: step.status,
-      })),
+  const groupOf = new Map(
+    triageResult.causes.flatMap((cause) =>
+      cause.keys.map((key) => [key, cause.group] as const),
     ),
   );
+  testCases.forEach((item, caseIndex) => {
+    item.known = knownResult(item, known, groupOf.get(item.key));
+    anomalies.push(...caseAnomalies(item, caseIndex));
+  });
+  anomalies.push(...retryAnomalies(index, testCases, finalRuns));
+  anomalies.push(...index.runHookFailures);
 
   const features = [...new Set(testCases.map((item) => item.feature))];
   const startTime = index.runStarted || finalRuns[0]?.start || 0;
@@ -202,10 +235,39 @@ export function buildPayload(
     features,
     summary: summarize(testCases, endTime - startTime),
     testCases,
-    screenshots,
     anomalies: collapse(anomalies),
-    assets: assets.entries,
+    triage: triageResult,
+    sources: assets.entries,
   };
+}
+
+export function historyCase(item: ReportCase): Attempt {
+  return {
+    ...caseIdentity(
+      item.location.replace(/:\d+$/, ''),
+      testCaseCode(item.tags) ?? '',
+      item.name,
+    ),
+    status: item.status,
+    startedAt: item.startTime,
+    message: item.message,
+    errorType: item.errorType,
+    failedStep: item.failedStep,
+    tags: item.tags,
+  };
+}
+
+export function historyAttempts(envelopes: Envelope[]) {
+  const index = new MessageIndex(envelopes);
+  const assets = new AssetStore();
+  const cases: Attempt[] = [];
+  const retries: Attempt[] = [];
+  for (const run of index.caseRuns) {
+    const item = historyCase(describeCase(index, assets, run, 0));
+    if (!run.end) item.status = 'INTERRUPTED';
+    (run.willBeRetried ? retries : cases).push(item);
+  }
+  return { cases, retries };
 }
 
 class MessageIndex {
@@ -403,6 +465,7 @@ function describeCase(
   const lastNode = pickle?.astNodeIds[pickle.astNodeIds.length - 1] ?? '';
   const line = index.nodeLines.get(lastNode);
 
+  const warnings: TextWarning[] = [];
   const testSteps = testCase?.testSteps ?? [];
   const firstStep = testSteps.findIndex((step) => step.pickleStepId);
 
@@ -414,10 +477,23 @@ function describeCase(
     const screenshots: Screenshot[] = [];
 
     stepRun?.attachments.forEach((attachment) => {
+      if (attachment.mediaType === TEXT_WARNING_MEDIA_TYPE) {
+        const warning = parseTextWarning(attachmentText(attachment));
+        if (warning) warnings.push(warning);
+        return;
+      }
       const time = toMillis(attachment.timestamp) || stepRun.start;
-      if (attachment.mediaType.startsWith('image/')) {
+      if (attachment.mediaType === SHOT_MEDIA_TYPE) {
+        const file = assets.addFile(attachmentText(attachment));
+        if (file)
+          screenshots.push({
+            file,
+            name: attachment.fileName ?? 'Screenshot',
+            time,
+          });
+      } else if (attachment.mediaType.startsWith('image/')) {
         screenshots.push({
-          id: assets.add(attachment),
+          file: assets.add(attachment),
           name: attachment.fileName ?? 'Screenshot',
           time,
         });
@@ -436,6 +512,7 @@ function describeCase(
       startTime: stepRun?.start ?? 0,
       durationMs: result ? toMillis(result.duration) : 0,
       message: error.message,
+      errorType: errorTypeOf(error.message, error.type) ?? '',
       stackTrace: error.stackTrace,
       logs,
       screenshots,
@@ -468,13 +545,18 @@ function describeCase(
     };
   });
 
-  const gherkinSteps = steps.filter((step) => step.kind === 'STEP');
   const status = worstStatus(steps.map((step) => step.status));
   const failing = steps.find(
     (step) => FAILED_STATUSES.includes(step.status) && step.message,
   );
 
+  const shots = steps.flatMap((step) => step.screenshots);
+  const failureShot =
+    [...shots].reverse().find((shot) => shot.name === FAILURE_SCREENSHOT) ??
+    (failing ? failing.screenshots.at(-1) : undefined);
+
   return {
+    key: '',
     code: caseCode(tags, position),
     name: pickle?.name ?? run.testCaseId,
     description: fillPlaceholders(
@@ -484,24 +566,36 @@ function describeCase(
     feature: feature ?? pickle?.uri ?? '-',
     location: pickle ? `${pickle.uri}${line ? `:${line}` : ''}` : '-',
     tags,
+    warnings: status === 'PASSED' && warnings.length ? warnings : undefined,
     status,
     attempts: run.attempt + 1,
     startTime: run.start,
     endTime: run.end,
     durationMs: Math.max(0, run.end - run.start),
     message: failing?.message ?? '',
+    errorType: failing?.errorType ?? '',
     reason: failing?.message ? reasons(failing.message).join(' · ') : '',
     failedStep: failing ? stepLabel(failing) : '',
-    stepCount: gherkinSteps.length,
-    passedSteps: gherkinSteps.filter((step) => step.status === 'PASSED').length,
-    failedSteps: gherkinSteps.filter((step) =>
-      FAILED_STATUSES.includes(step.status),
-    ).length,
-    skippedSteps: gherkinSteps.filter((step) =>
-      SKIPPED_STATUSES.includes(step.status),
-    ).length,
+    shot: FAILED_STATUSES.includes(status) ? (failureShot?.file ?? '') : '',
     steps,
   };
+}
+
+function parseTextWarning(text: string): TextWarning | undefined {
+  try {
+    const value = JSON.parse(text) as Partial<TextWarning>;
+    return typeof value.element === 'string' &&
+      typeof value.expected === 'string' &&
+      typeof value.actual === 'string'
+      ? {
+          element: value.element,
+          expected: value.expected,
+          actual: value.actual,
+        }
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function caseAnomalies(item: ReportCase, caseIndex: number): Anomaly[] {
@@ -598,27 +692,51 @@ function collapse(anomalies: Anomaly[]): Anomaly[] {
   return [...unique.values()];
 }
 
-function summarize(
+export function summarize(
   testCases: ReportCase[],
   durationMs: number,
 ): Record<string, number> {
-  const sum = (pick: (item: ReportCase) => number): number =>
-    testCases.reduce((total, item) => total + pick(item), 0);
+  const count = (items: string[]) => ({
+    total: items.length,
+    passed: items.filter((status) => status === 'PASSED').length,
+    failed: items.filter((status) => FAILED_STATUSES.includes(status)).length,
+    skipped: items.filter((status) => SKIPPED_STATUSES.includes(status)).length,
+  });
+  const scenarios = count(testCases.map((item) => item.status));
+  const byCode = new Map<string, string[]>();
+  for (const item of testCases) {
+    const code = testCaseCode(item.tags);
+    if (code) {
+      byCode.set(code, [...(byCode.get(code) ?? []), item.status]);
+    }
+  }
+  const cases = byCode.size
+    ? count([...byCode.values()].map(worstStatus))
+    : scenarios;
+  const warned = new Set<string>();
+  testCases.forEach((item, position) => {
+    if (item.status !== 'PASSED' || !item.warnings?.length) return;
+    const code = testCaseCode(item.tags);
+    const failedSibling =
+      code !== undefined && worstStatus(byCode.get(code) ?? []) !== 'PASSED';
+    if (!failedSibling) warned.add(code ?? `#${position}`);
+  });
 
   return {
-    totalTestCases: testCases.length,
-    passedTestCases: testCases.filter((item) => item.status === 'PASSED')
-      .length,
-    failedTestCases: testCases.filter((item) =>
-      FAILED_STATUSES.includes(item.status),
-    ).length,
-    skippedTestCases: testCases.filter((item) =>
-      SKIPPED_STATUSES.includes(item.status),
-    ).length,
-    totalSteps: sum((item) => item.stepCount),
-    passedSteps: sum((item) => item.passedSteps),
-    failedSteps: sum((item) => item.failedSteps),
-    skippedSteps: sum((item) => item.skippedSteps),
+    totalTestCases: cases.total,
+    passedTestCases: cases.passed,
+    failedTestCases: cases.failed,
+    skippedTestCases: cases.skipped,
+    warningTestCases: warned.size,
+    executedTestCases: cases.passed + cases.failed,
+    passRate:
+      cases.passed + cases.failed
+        ? Math.round((cases.passed / (cases.passed + cases.failed)) * 1000) / 10
+        : 0,
+    totalScenarios: scenarios.total,
+    passedScenarios: scenarios.passed,
+    failedScenarios: scenarios.failed,
+    skippedScenarios: scenarios.skipped,
     durationMs: Math.max(0, durationMs),
   };
 }
@@ -645,6 +763,8 @@ function describeEnvironment(
     locale: runInfo.locale ?? '',
     timeout: runInfo.timeoutMs ? `${runInfo.timeoutMs} ms` : '',
     tags: runInfo.tags ?? '',
+    os: [meta?.os.name, meta?.os.version].filter(Boolean).join(' '),
+    cpu: meta?.cpu.name ?? '',
     node:
       runInfo.nodeVersion ??
       [meta?.runtime.name, meta?.runtime.version].filter(Boolean).join(' '),
@@ -654,7 +774,7 @@ function describeEnvironment(
 }
 
 class AssetStore {
-  entries: Record<string, string> = {};
+  entries: Record<string, FileSource> = {};
   private ids = new Map<string, string>();
 
   add(attachment: Attachment): string {
@@ -663,19 +783,34 @@ class AssetStore {
         ? attachment.body
         : Buffer.from(attachment.body).toString('base64');
 
-    let id = this.ids.get(body);
-    if (!id) {
-      id = `img${this.ids.size + 1}`;
-      this.ids.set(body, id);
-      this.entries[id] = `data:${attachment.mediaType};base64,${body}`;
+    let file = this.ids.get(body);
+    if (!file) {
+      const extension =
+        attachment.mediaType.split('/')[1]?.replace(/\W.*$/, '') || 'png';
+      file = `shots/embedded-${String(this.ids.size + 1).padStart(5, '0')}.${extension}`;
+      this.ids.set(body, file);
+      this.entries[file] = { base64: body };
     }
-    return id;
+    return file;
+  }
+
+  addFile(body: string): string | undefined {
+    try {
+      const { file } = JSON.parse(body) as { file?: unknown };
+      if (typeof file !== 'string' || !/^shots\/[\w.-]+$/.test(file))
+        return undefined;
+      this.entries[file] = { copy: `${REPORTS_DIR}/${file}` };
+      return file;
+    } catch {
+      return undefined;
+    }
   }
 }
 
 function describeError(result?: StepResult): {
   message: string;
   stackTrace: string;
+  type?: string;
 } {
   if (!result || !FAILED_STATUSES.includes(result.status)) {
     return { message: '', stackTrace: '' };
@@ -697,7 +832,7 @@ function describeError(result?: StepResult): {
     .filter((line) => /^\s+at /.test(line))
     .join('\n');
 
-  return { message, stackTrace: frames };
+  return { message, stackTrace: frames, type: result.exception?.type };
 }
 
 function attachmentText(attachment: Attachment): string {
@@ -755,10 +890,13 @@ function worstStatus(statuses: string[]): string {
 }
 
 function caseCode(tags: string[], position: number): string {
-  const tag = tags.find((name) => /^@[A-Za-z][A-Za-z0-9_]*-\d+$/.test(name));
-  return tag
-    ? tag.slice(1).toUpperCase()
-    : `TC${String(position + 1).padStart(3, '0')}`;
+  const code =
+    testCaseCode(tags) ??
+    tags
+      .find((name) => /^@[A-Za-z][A-Za-z0-9_]*-\d+$/.test(name))
+      ?.slice(1)
+      .toUpperCase();
+  return code ? code : `TC${String(position + 1).padStart(3, '0')}`;
 }
 
 function fillPlaceholders(
@@ -778,10 +916,10 @@ function dedent(text: string): string {
     .join('\n');
 }
 
-function withoutLocalPaths(text: string): string {
-  return text.split(`${process.cwd()}${sep}`).join('');
-}
-
 function stripAnsi(text: string): string {
   return text.replace(/\u001b\[[0-9;]*m/g, '');
+}
+
+function withoutLocalPaths(text: string): string {
+  return text.split(`${process.cwd()}${sep}`).join('');
 }

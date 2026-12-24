@@ -4,6 +4,9 @@ import {
   closeSync,
   existsSync,
   mkdirSync,
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
   openSync,
   readFileSync,
   readSync,
@@ -12,14 +15,27 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { extname, join, relative, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { stripVTControlCharacters } from 'node:util';
 
 import type { Envelope } from '@cucumber/messages';
 
+import { DATA_FILES, type DataSet } from '../../test-data/data-files.ts';
+import { latestReport } from '../report/writer.ts';
 import type { Plan } from './catalog.ts';
 import { Progress } from './progress.ts';
+import type { ReviewedInputs, StoredReview } from './profiles.ts';
+
+type RunPlan = Plan & { review?: StoredReview };
+
+const SHOT_TYPES: Record<string, string> = {
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+};
 
 type Phase =
   | 'idle'
@@ -33,21 +49,63 @@ type Phase =
 export interface RunState {
   id?: string;
   phase: Phase;
-  plan?: Plan;
+  plan?: RunPlan;
   cases: Progress['cases'];
   log: string;
   exitCode?: number;
   report: boolean;
   error?: string;
+  reportDir?: string;
+  reportHtml?: string;
+  startedAt?: number;
+  finishedAt?: number;
 }
 
 export interface RunnerOptions {
   lockFile?: string;
-  launch?: (root: string, args: string[]) => ChildProcess;
+  launch?: (
+    root: string,
+    args: string[],
+    overrides?: NodeJS.ProcessEnv,
+  ) => ChildProcess;
   report?: (root: string) => Promise<number>;
+  withReport?: boolean;
   output?: (text: string) => void;
   colors?: boolean;
-  withReport?: boolean;
+}
+
+const INPUT_PREFIX = 'demoqa-run-inputs-';
+
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH';
+  }
+}
+
+export function cleanStaleRunInputs(base = tmpdir()): void {
+  cleanStaleTemp(INPUT_PREFIX, base);
+}
+
+export function cleanStaleTemp(prefix: string, base = tmpdir()): void {
+  let names: string[];
+  try {
+    names = readdirSync(base);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const owner = new RegExp(`^${prefix}(\\d+)-`).exec(name);
+    if (!owner || Number(owner[1]) === process.pid) continue;
+    if (processAlive(Number(owner[1]))) continue;
+    const folder = join(base, name);
+    try {
+      if (lstatSync(folder).isDirectory())
+        rmSync(folder, { recursive: true, force: true });
+    } catch {}
+  }
 }
 
 function child(
@@ -56,8 +114,15 @@ function child(
   args: string[],
   stop = false,
   colors?: boolean,
+  runnerArchive?: string,
+  overrides?: NodeJS.ProcessEnv,
 ): ChildProcess {
-  const env: NodeJS.ProcessEnv = { ...process.env, TAGS: '' };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...overrides,
+    TAGS: '',
+    RUNNER_ARCHIVE_ID: runnerArchive,
+  };
   delete env.NODE_OPTIONS;
   delete env.FORCE_COLOR;
   if (colors !== undefined) env.FORCE_COLOR = colors ? '1' : '0';
@@ -81,10 +146,12 @@ export class Runner {
   private progress?: Progress;
   private timer?: ReturnType<typeof setInterval>;
   private offset = 0;
+  private lineOffset = 0;
   private tail = '';
   private decoder = new StringDecoder('utf8');
   private stopped = false;
   private lockId?: string;
+  private inputDir?: string;
   private readonly lockFile: string;
 
   constructor(
@@ -99,19 +166,21 @@ export class Runner {
         }).trim();
     this.lockFile =
       options.lockFile ?? join(resolve(root, common), 'demoqa-runner.lock');
+    if (!this.busy) cleanStaleRunInputs();
   }
 
   get busy(): boolean {
     return ['running', 'stopping', 'reporting'].includes(this.state.phase);
   }
 
-  start(plan: Plan): void {
+  start(plan: RunPlan, inputs?: ReviewedInputs): void {
     if (this.busy)
       throw new Error(
         'The previous run is still going. Wait for it to finish.',
       );
     this.acquire();
     try {
+      const overrides = inputs ? this.writeInputs(plan, inputs) : undefined;
       const id =
         new Date().toISOString().replace(/[:.]/g, '-') +
         '-' +
@@ -119,11 +188,7 @@ export class Runner {
       const reports = join(this.root, 'reports');
       const archive = join(reports, 'ui-runs', id);
       mkdirSync(archive, { recursive: true });
-      for (const name of [
-        'messages.ndjson',
-        'run-info.json',
-        'test-report.html',
-      ]) {
+      for (const name of ['messages.ndjson', 'run-info.json', 'shots']) {
         if (existsSync(join(reports, name)))
           renameSync(join(reports, name), join(archive, `previous-${name}`));
       }
@@ -132,6 +197,7 @@ export class Runner {
         JSON.stringify(plan.cases.map((item) => item.id)),
       );
       this.offset = 0;
+      this.lineOffset = 0;
       this.tail = '';
       this.decoder = new StringDecoder('utf8');
       this.stopped = false;
@@ -143,16 +209,24 @@ export class Runner {
         cases: this.progress.cases,
         log: '',
         report: false,
+        startedAt: Date.now(),
       };
-      const args = ['--plugin', './tools/ui/order-plugin.ts'];
+      const args = [
+        '--plugin',
+        './tools/ui/order-plugin.ts',
+        '--plugin',
+        './tools/report/history-plugin.ts',
+      ];
       const proc =
-        this.options.launch?.(this.root, args) ??
+        this.options.launch?.(this.root, args, overrides) ??
         child(
           this.root,
           'node_modules/@cucumber/cucumber/bin/cucumber-js',
           args,
           true,
           this.options.colors ?? false,
+          id,
+          overrides,
         );
       this.process = proc;
       proc.stdout?.on('data', (chunk: Buffer) => this.append(chunk));
@@ -182,15 +256,51 @@ export class Runner {
         report: false,
         error: (error as Error).message,
       };
-      this.release();
+      this.releaseRun();
       throw error;
+    }
+  }
+
+  private writeInputs(
+    plan: RunPlan,
+    inputs: ReviewedInputs,
+  ): NodeJS.ProcessEnv {
+    this.inputDir = mkdtempSync(
+      join(tmpdir(), `${INPUT_PREFIX}${process.pid}-`),
+    );
+    const dotenvFile = join(this.inputDir, '.env');
+    writeFileSync(dotenvFile, inputs.dotenv, { mode: 0o600 });
+    const casesFile = join(this.inputDir, 'cases.json');
+    writeFileSync(casesFile, JSON.stringify(plan.cases), { mode: 0o600 });
+    const overrides: NodeJS.ProcessEnv = {
+      ...inputs.overrides,
+      RUNNER_ENV_FILE: dotenvFile,
+      RUNNER_REVIEWED_CASES: casesFile,
+    };
+    for (const [name, text] of Object.entries(inputs.data)) {
+      const file = join(this.inputDir, `${name}.json`);
+      writeFileSync(file, text, { mode: 0o600 });
+      overrides[DATA_FILES[name as DataSet].env] = file;
+    }
+    return overrides;
+  }
+
+  private releaseRun(): void {
+    try {
+      if (this.inputDir)
+        rmSync(this.inputDir, { recursive: true, force: true });
+    } catch {
+      this.state.error ??= 'Could not remove the temporary run inputs.';
+    } finally {
+      this.inputDir = undefined;
+      this.release();
     }
   }
 
   stop(): void {
     if (this.state.phase === 'stopping') return;
     if (this.state.phase !== 'running' || !this.process)
-      throw new Error('No test is running.');
+      throw new Error('No tests are running.');
     this.stopped = true;
     this.state.phase = 'stopping';
     if (process.platform === 'win32') {
@@ -227,10 +337,17 @@ export class Runner {
       const lines = this.tail.split('\n');
       this.tail = lines.pop() ?? '';
       for (const line of lines) {
-        if (line.trim()) this.progress?.accept(JSON.parse(line) as Envelope);
+        const length = Buffer.byteLength(line);
+        const offset = this.lineOffset;
+        this.lineOffset += length + 1;
+        if (line.trim())
+          this.progress?.accept(JSON.parse(line) as Envelope, {
+            offset,
+            length,
+          });
       }
     } catch (error) {
-      this.state.error = `Could not read progress: ${(error as Error).message}`;
+      this.state.error = `Could not read test progress: ${(error as Error).message}`;
     }
   }
 
@@ -255,13 +372,17 @@ export class Runner {
         this.state.phase = 'reporting';
         const result = await (this.options.report?.(this.root) ??
           this.generateReport());
-        this.state.report =
-          result === 0 &&
-          existsSync(join(this.root, 'reports/test-report.html'));
+        const report = latestReport(join(this.root, 'reports'));
+        this.state.report = result === 0 && Boolean(report);
+        if (this.state.report && report) {
+          this.state.reportDir = relative(this.root, report.dir);
+          this.state.reportHtml = relative(this.root, report.html);
+        }
         if (result !== 0)
           this.state.error =
-            'Tests finished, but the report could not be built. See the log.';
+            'Tests finished, but the report could not be generated. Check the log.';
       }
+      this.state.finishedAt = Date.now();
       this.state.phase = this.stopped
         ? 'stopped'
         : error || this.state.error
@@ -272,11 +393,7 @@ export class Runner {
         join(runDir, 'summary.json'),
         JSON.stringify(this.state, null, 2),
       );
-      for (const name of [
-        'messages.ndjson',
-        'run-info.json',
-        'test-report.html',
-      ]) {
+      for (const name of ['messages.ndjson', 'run-info.json']) {
         if (existsSync(join(this.root, 'reports', name))) {
           writeFileSync(
             join(runDir, name),
@@ -284,12 +401,66 @@ export class Runner {
           );
         }
       }
+      if (existsSync(join(this.root, 'reports/shots')))
+        renameSync(join(this.root, 'reports/shots'), join(runDir, 'shots'));
     } catch (failure) {
       this.state.error = (failure as Error).message;
       this.state.phase = 'failed';
     } finally {
       this.process = undefined;
-      this.release();
+      this.releaseRun();
+    }
+  }
+
+  screenshot(run: string, index: number, shot: number) {
+    if (!this.state.id || run !== this.state.id) return undefined;
+    const item = this.state.cases[index]?.screenshots[shot];
+    if (!item) return undefined;
+    if (item.file) {
+      const type = SHOT_TYPES[extname(item.file)];
+      const candidates = [
+        ...(this.busy
+          ? []
+          : [join(this.root, 'reports/ui-runs', run, item.file)]),
+        join(this.root, 'reports', item.file),
+        ...(this.state.reportDir
+          ? [join(this.root, this.state.reportDir, item.file)]
+          : []),
+      ];
+      const file = candidates.find((path) => existsSync(path));
+      return type && file ? { type, body: readFileSync(file) } : undefined;
+    }
+    if (item.offset === undefined || item.length === undefined)
+      return undefined;
+    const archived = join(this.root, 'reports/ui-runs', run, 'messages.ndjson');
+    const file =
+      !this.busy && existsSync(archived)
+        ? archived
+        : join(this.root, 'reports/messages.ndjson');
+    if (!existsSync(file) || statSync(file).size < item.offset + item.length)
+      return undefined;
+    const buffer = Buffer.alloc(item.length);
+    const descriptor = openSync(file, 'r');
+    try {
+      readSync(descriptor, buffer, 0, item.length, item.offset);
+    } finally {
+      closeSync(descriptor);
+    }
+    try {
+      const attachment = (JSON.parse(buffer.toString('utf8')) as Envelope)
+        .attachment;
+      if (
+        !attachment ||
+        attachment.contentEncoding !== 'BASE64' ||
+        !/^image\/(?:jpeg|png|webp)$/.test(attachment.mediaType)
+      )
+        return undefined;
+      return {
+        type: attachment.mediaType,
+        body: Buffer.from(attachment.body, 'base64'),
+      };
+    } catch {
+      return undefined;
     }
   }
 
@@ -376,7 +547,7 @@ export class Runner {
       if (lock.id === this.lockId) rmSync(this.lockFile);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-        this.state.error ??= `Lock not released: ${(error as Error).message}`;
+        this.state.error ??= `Could not release the run lock: ${(error as Error).message}`;
     } finally {
       this.lockId = undefined;
     }

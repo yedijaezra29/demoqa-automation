@@ -1,0 +1,37 @@
+button,
+select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+button {
+  overflow-wrap: anywhere;
+}
+select {
+  appearance: none;
+  padding-inline-end: max(2.5rem, 36px);
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 42%,
+      var(--muted) 42% 60%,
+      transparent 60%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 42%,
+      var(--muted) 42% 60%,
+      transparent 60%
+    );
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  text-overflow: ellipsis;
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+}

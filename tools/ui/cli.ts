@@ -1,5 +1,12 @@
 import { fileURLToPath } from 'node:url';
 
+import { reportsInUse } from '../report/clean.ts';
+import {
+  activeCycle,
+  caseIdentity,
+  closeCycle,
+  openCycle,
+} from '../report/history.ts';
 import { catalog, planRun, type Catalog } from './catalog.ts';
 import { Runner } from './runner.ts';
 import { uiServer } from './server.ts';
@@ -50,6 +57,32 @@ function selection(source: Catalog, option?: string, value?: string): string[] {
   throw new Error('Use --feature <file>, --tag <@tag>, or --suite <name>.');
 }
 
+function cycle(action?: string): void {
+  if (reportsInUse('reports'))
+    throw new Error('Wait for the current run to finish.');
+  const name = process.env.CYCLE;
+  if (action === 'open') {
+    const opened = openCycle(
+      root,
+      name,
+      catalog(root).cases.map((item) =>
+        caseIdentity(item.file, item.code, item.name),
+      ),
+      { reuse: true },
+    );
+    console.log(`Cycle open: ${opened.name} (${opened.scope.length} tests).`);
+    return;
+  }
+  if (action !== 'close') throw new Error('Use cycle open or cycle close.');
+  const active = activeCycle(root);
+  if (!active || (name && name !== active.name))
+    throw new Error(
+      name ? `No active cycle is named "${name}".` : 'No cycle is open.',
+    );
+  closeCycle(root, active.id);
+  console.log(`Cycle closed: ${active.name}.`);
+}
+
 async function run(ids: string[], dryRun: boolean): Promise<void> {
   const plan = planRun(catalog(root), ids);
   console.log(
@@ -95,8 +128,9 @@ async function main(): Promise<void> {
       command === 'plan',
     );
   }
+  if (command === 'cycle') return cycle(args[0]);
   if (command !== 'serve')
-    throw new Error('Commands: serve, plan, run, or suite.');
+    throw new Error('Commands: serve, plan, run, suite, or cycle.');
   const { server, runner } = uiServer(root);
   const port = Number(process.env.UI_PORT ?? 4317);
   if (!Number.isInteger(port) || port < 0 || port > 65535)

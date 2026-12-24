@@ -4,16 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Demoqa Tests · Local runner</title>
+    <title>DemoQA Tests · Local runner</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/overview.css" />
+    <link rel="stylesheet" href="/controls.css" />
+    <script src="/i18n.js" defer></script>
+    <script src="/overview.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#catalog">Skip to the test list</a>
+    <div id="stale-banner" class="stale-banner" role="alert" hidden>
+      <strong>Restart the runner.</strong>
+      <span
+        >The runner was updated after you started npm run ui. Stop it, then run
+        npm run ui again before reviewing or starting tests.</span
+      >
+    </div>
     <header class="page-header">
       <div class="brand">
         <div>
-          <h1>Demoqa <span>Tests</span></h1>
+          <h1 data-no-translate>DemoQA <span>Tests</span></h1>
           <p id="workspace" class="workspace-location">
             Loading the catalog from this workspace…
           </p>
@@ -21,10 +32,59 @@
       </div>
       <nav class="header-actions" aria-label="Workspace sections">
         <a href="#catalog">Test catalog</a>
-        <a href="#selection">Run selection</a>
+        <a href="#selection">Selected tests</a>
         <a href="#execution">Run results</a>
-        <button id="help" type="button">Guide & shortcuts</button>
-        <button id="theme" type="button">Dark theme</button>
+        <a
+          href="#cycle"
+          data-tip="Open cycle controls and the regression overview."
+          >Regression cycle</a
+        >
+        <a href="#health">Result history</a>
+        <button
+          id="help"
+          type="button"
+          data-tip="How runs, cycles, and suites work, plus keyboard shortcuts. Press ? anywhere."
+        >
+          Guide & shortcuts
+        </button>
+        <button
+          id="lang"
+          class="lang-toggle"
+          type="button"
+          data-tip="Ganti bahasa antarmuka ke Bahasa Indonesia"
+          aria-label="Ganti bahasa antarmuka ke Bahasa Indonesia"
+        >
+          ID
+        </button>
+        <button
+          id="theme"
+          class="theme-toggle"
+          type="button"
+          aria-label="Switch to dark theme"
+          data-tip="Switch to dark theme"
+        >
+          <svg
+            class="icon-moon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"
+            />
+          </svg>
+          <svg
+            class="icon-sun"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="12" cy="12" r="4.6" />
+            <path
+              d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"
+            />
+          </svg>
+        </button>
       </nav>
     </header>
     <main>
@@ -41,8 +101,8 @@
         <div>
           <h2 id="guide-heading">First time using the runner?</h2>
           <p>
-            Start with one test. Check a scenario, review the order, then run
-            it. The HTML report is built when the run finishes.
+            Check one scenario, choose Review run, then Run tests. The runner
+            shows every setting and data value it will use first.
           </p>
         </div>
         <div class="inline">
@@ -64,142 +124,193 @@
         </div>
       </div>
       <div class="workspace" id="workspace-content" hidden>
+        <div class="run-plan" id="run-plan">
+          <p id="plan-summary" role="status">
+            Pick tests from the feature list.
+          </p>
+          <button class="primary" id="run" type="button" disabled>
+            Review run
+          </button>
+        </div>
         <aside
           class="feature-browser"
           aria-labelledby="feature-browser-heading"
         >
-          <div class="browser-heading">
-            <h2 id="feature-browser-heading">Features</h2>
-            <span id="feature-total"></span>
+          <h2 id="feature-browser-heading" class="browser-heading">
+            <button
+              id="feature-browser-toggle"
+              class="section-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="feature-browser-body"
+              aria-labelledby="feature-browser-title"
+              data-tip="Collapse Features"
+            >
+              <span class="section-label"
+                ><span id="feature-browser-title">Features</span></span
+              >
+              <span id="feature-total"></span>
+              <span class="toggle-arrow" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="feature-browser-body">
+            <nav id="feature-navigation" aria-label="Filter by feature"></nav>
+            <p class="browser-note">
+              Read straight from the .feature files in this workspace.
+            </p>
           </div>
-          <nav id="feature-navigation" aria-label="Filter by feature"></nav>
-          <p class="browser-note">
-            Read straight from the .feature files in this workspace.
-          </p>
         </aside>
         <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
           <div class="section-heading">
-            <div class="panel-title">
-              <span class="panel-number" aria-hidden="true">01</span>
-              <div>
-                <h2 id="catalog-heading">Test cases</h2>
-                <p>Check scenarios to build a run</p>
-              </div>
+            <h2 id="catalog-heading">
+              <button
+                id="catalog-toggle"
+                class="section-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="catalog-body"
+                aria-labelledby="catalog-title"
+                data-tip="Collapse Test cases"
+              >
+                <span class="panel-number" aria-hidden="true">01</span>
+                <span class="section-label"
+                  ><span id="catalog-title">Test cases</span
+                  ><span class="panel-subtitle"
+                    >Check scenarios to build a run</span
+                  ></span
+                >
+                <span id="catalog-count"></span>
+                <span class="toggle-arrow" aria-hidden="true"></span>
+              </button>
+            </h2>
+          </div>
+          <div class="section-body" id="catalog-body">
+            <div class="search-heading">
+              <label class="search-label" for="search">Search test cases</label
+              ><span>Shortcut <kbd>/</kbd></span>
             </div>
-            <span id="catalog-count"></span>
-          </div>
-          <div class="search-heading">
-            <label class="search-label" for="search">Search test cases</label
-            ><span>Shortcut <kbd>/</kbd></span>
-          </div>
-          <input
-            id="search"
-            type="search"
-            placeholder="TC number, scenario title, or @tag"
-          />
-          <div class="filter-row">
-            <div class="catalog-filters">
+            <div class="filter-row">
+              <input
+                id="search"
+                type="search"
+                placeholder="Test code, scenario title, or @tag"
+              />
               <div class="feature-filter-field">
-                <label for="feature-filter">Feature</label>
+                <label class="sr-only" for="feature-filter">Feature</label>
                 <div class="select-control">
                   <select id="feature-filter">
                     <option value="">All features</option>
                   </select>
                 </div>
               </div>
+              <label class="check-control"
+                ><input id="selected-only" type="checkbox" />Selected
+                only</label
+              >
             </div>
-            <label class="check-control"
-              ><input id="selected-only" type="checkbox" />Selected only</label
-            >
-          </div>
-          <div class="catalog-actions">
-            <button id="select-visible" type="button">Select shown tests</button
-            ><button id="clear-selection" type="button">Clear selection</button>
-            <button id="undo-selection" type="button" disabled>Undo</button>
-            <button id="reset-filters" type="button">Reset filters</button>
-          </div>
-          <div class="catalog-meta">
-            <span id="filter-summary" role="status"></span>
-            <div class="inline">
-              <button id="expand-features" type="button">Expand all</button
-              ><button id="collapse-features" type="button">
-                Collapse all
-              </button>
+            <div class="catalog-meta">
+              <span id="filter-summary" role="status"></span>
+              <details id="catalog-options" class="more-actions">
+                <summary>Selection actions</summary>
+                <div class="more-menu">
+                  <button id="select-visible" type="button">
+                    Select shown tests
+                  </button>
+                  <button id="clear-selection" type="button">
+                    Clear selection
+                  </button>
+                  <button
+                    id="undo-selection"
+                    type="button"
+                    disabled
+                    data-tip="Undo the last change to the selection, up to 30 steps back."
+                  >
+                    Undo
+                  </button>
+                  <button id="reset-filters" type="button">
+                    Reset filters
+                  </button>
+                  <button id="expand-features" type="button">Expand all</button>
+                  <button id="collapse-features" type="button">
+                    Collapse all
+                  </button>
+                </div>
+              </details>
             </div>
+            <details id="suite-options" class="suite-form">
+              <summary>Suites</summary>
+              <label for="suite-select">Saved suites</label>
+              <div class="suite-picker">
+                <div class="select-control">
+                  <select id="suite-select">
+                    <option value="">New suite</option>
+                  </select>
+                </div>
+                <button id="load-suite" type="button" disabled>
+                  Load suite
+                </button>
+                <button id="delete-suite" type="button" disabled>
+                  Delete suite
+                </button>
+              </div>
+              <div id="suite-edit" hidden>
+                <label for="suite-name">Suite name</label>
+                <input
+                  id="suite-name"
+                  maxlength="100"
+                  aria-describedby="suite-error"
+                  placeholder="For example: Smoke"
+                />
+                <p id="suite-error" class="error-text" hidden></p>
+                <button id="save-suite" type="button" disabled>
+                  Save suite
+                </button>
+              </div>
+            </details>
+            <div id="features"></div>
           </div>
-          <div id="features"></div>
         </section>
         <section
           class="selection"
           id="selection"
           aria-labelledby="selection-heading"
         >
-          <div class="selection-list-panel">
-            <div class="section-heading">
-              <div class="panel-title">
+          <div class="section-heading">
+            <h2 id="selection-heading">
+              <button
+                id="selection-toggle"
+                class="section-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="selection-body"
+                aria-labelledby="selection-title"
+                data-tip="Collapse Selected tests"
+              >
                 <span class="panel-number" aria-hidden="true">02</span>
-                <div>
-                  <h2 id="selection-heading">Selected tests</h2>
-                  <p>Set the order for this run</p>
-                </div>
-              </div>
-              <span id="selection-count">0 selected</span>
-            </div>
-            <p class="hint">
-              Tests run in the order of this list. Up and Down move a test.
-            </p>
-            <ol
-              id="chosen"
-              tabindex="0"
-              aria-label="Order of the selected tests"
-            ></ol>
-            <p id="chosen-scroll-hint" class="hint" hidden>
-              Scroll inside the list to see every selected test.
-            </p>
-          </div>
-          <div class="run-plan">
-            <h3>About to run</h3>
-            <p id="plan-summary">Pick tests from the feature list.</p>
-            <details id="plan-detail" hidden>
-              <summary>Show every test</summary>
-              <ol id="plan-cases"></ol>
-            </details>
-            <button class="primary" id="run" type="button" disabled>
-              Run selection
-            </button>
-            <button id="copy-plan" type="button" disabled>Copy run plan</button>
-            <p class="hint">
-              Tests open the live demoqa.com with the browser and settings from
-              this workspace's .env.
-            </p>
-          </div>
-          <div class="suite-form">
-            <h3>Save as a suite</h3>
-            <p class="hint">
-              Saved to test-suites.json, the same list npm run suite uses.
-            </p>
-            <label for="suite-select">Saved suites</label>
-            <div class="suite-picker">
-              <div class="select-control">
-                <select id="suite-select">
-                  <option value="">New suite</option>
-                </select>
-              </div>
-              <button id="load-suite" type="button" disabled>Load suite</button>
-            </div>
-            <label for="suite-name">Suite name</label>
-            <input
-              id="suite-name"
-              maxlength="100"
-              aria-describedby="suite-error"
-              placeholder="For example: Smoke"
-            />
-            <p id="suite-error" class="error-text" hidden></p>
-            <div class="inline">
-              <button id="save-suite" type="button">Save suite</button
-              ><button id="delete-suite" type="button" disabled>
-                Delete suite
+                <span class="section-label"
+                  ><span id="selection-title">Selected tests</span
+                  ><span class="panel-subtitle"
+                    >Set the order for this run</span
+                  ></span
+                >
+                <span id="selection-count">0 selected</span>
+                <span class="toggle-arrow" aria-hidden="true"></span>
               </button>
+            </h2>
+          </div>
+          <div class="section-body" id="selection-body">
+            <div class="selection-list-panel">
+              <p class="hint">
+                Tests run in this order. Use Up and Down to change it.
+              </p>
+              <ol
+                id="chosen"
+                tabindex="0"
+                aria-label="Order of the selected tests"
+              ></ol>
+              <p id="chosen-scroll-hint" class="hint" hidden>
+                Scroll inside the list to see every selected test.
+              </p>
             </div>
           </div>
         </section>
@@ -211,130 +322,629 @@
         data-phase="idle"
       >
         <div class="section-heading">
-          <div class="panel-title">
-            <span class="panel-number" aria-hidden="true">03</span>
-            <div>
-              <h2 id="execution-heading">Run results</h2>
-              <p id="execution-subtitle">Test status and failure details</p>
-            </div>
-          </div>
-          <div class="inline">
-            <button id="prepare-failed" type="button" disabled>
-              Select failed tests
+          <h2 id="execution-heading">
+            <button
+              id="execution-toggle"
+              class="section-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="execution-body"
+              aria-labelledby="execution-title"
+              data-tip="Collapse Run results"
+            >
+              <span class="panel-number" aria-hidden="true">03</span>
+              <span class="section-label"
+                ><span id="execution-title">Run results</span
+                ><span class="panel-subtitle" id="execution-subtitle"
+                  >Test status and failure details</span
+                ></span
+              >
+
+              <span class="toggle-arrow" aria-hidden="true"></span>
             </button>
-            <button id="export-results" type="button" disabled>
-              Export summary
+          </h2>
+          <div class="inline run-actions">
+            <button
+              id="prepare-failed"
+              type="button"
+              disabled
+              data-tip="Review a new run with only the failed tests."
+            >
+              Review failed tests
             </button>
-            <button id="show-last-run" type="button" hidden>
+            <button
+              id="chat-summary"
+              type="button"
+              disabled
+              data-tip="Plain-text summary to paste into WhatsApp, Teams, or email: totals, failure groups, and up to five top causes."
+            >
+              Summary for chat…
+            </button>
+            <a
+              id="report"
+              href="/report"
+              target="_blank"
+              rel="noopener"
+              hidden
+              data-tip="Open the full HTML report of this run, with screenshots, in a new tab."
+              >Open HTML report</a
+            >
+            <button
+              id="show-last-run"
+              type="button"
+              hidden
+              data-tip="Show the results of the last run again."
+            >
               Show last results
             </button>
-            <button id="clear-results" type="button" disabled>
-              Clear results
-            </button>
-            <a id="report" href="/report" target="_blank" rel="noopener" hidden
-              >Open HTML report</a
-            ><button id="stop" type="button" disabled>Stop run</button>
+            <details id="more-actions" class="more-actions">
+              <summary
+                data-tip="Less frequent actions for this run and the reports folder."
+              >
+                More actions
+              </summary>
+              <div class="more-menu">
+                <button
+                  id="report-zip"
+                  type="button"
+                  data-tip="Download the latest HTML report, its screenshots, and its summary PDF as one ZIP to send."
+                >
+                  Download report ZIP
+                </button>
+                <button
+                  id="export-results"
+                  type="button"
+                  disabled
+                  data-tip="Downloads a .json file with each test's status, failure reasons, steps, and duration. For scripts or archiving; it has no process log or screenshots."
+                >
+                  Download results (.json)
+                </button>
+                <button
+                  id="clear-results"
+                  type="button"
+                  disabled
+                  data-tip="Hide these results from the page. The report and archived files stay."
+                >
+                  Hide results
+                </button>
+                <button
+                  id="delete-reports"
+                  type="button"
+                  data-tip="Delete old report folders, exports, single files, or everything."
+                >
+                  Clean up reports…
+                </button>
+              </div>
+            </details>
           </div>
         </div>
-        <p id="run-status" role="status" aria-live="polite">
-          No results yet. Pick tests to start a run.
-        </p>
-        <progress
-          id="progress"
-          value="0"
-          max="1"
-          aria-label="Test cases finished"
-        ></progress>
-        <div
-          class="result-toolbar"
-          id="result-toolbar"
-          hidden
-          aria-label="Filter run results"
-        >
-          <button type="button" data-result-filter="ALL" aria-pressed="true">
-            All <span id="count-all">0</span>
-          </button>
+        <div class="section-body" id="execution-body">
+          <p id="run-status" role="status" aria-live="polite">
+            No results yet. Pick tests to start a run.
+          </p>
+          <p id="run-timing" class="run-timing" hidden></p>
+          <progress
+            id="progress"
+            value="0"
+            max="1"
+            aria-label="Test cases finished"
+          ></progress>
           <button
+            id="stop"
             type="button"
-            data-result-filter="FAILED"
-            aria-pressed="false"
+            hidden
+            disabled
+            data-tip="Stop the current test and close the browser."
           >
-            Failed <span id="count-failed">0</span>
+            Stop run
           </button>
+          <div id="now-running" class="now-running" hidden>
+            <span class="now-label">Now running</span>
+            <p id="now-running-test"></p>
+            <p id="now-running-step" class="hint"></p>
+          </div>
+          <label class="check-control notify-control" id="notify-control" hidden
+            ><input id="notify" type="checkbox" />Notify me when the run
+            ends</label
+          >
+          <section
+            id="causes"
+            class="causes"
+            aria-labelledby="causes-heading"
+            hidden
+          >
+            <h3 id="causes-heading" class="causes-heading-row">
+              <button
+                id="causes-toggle"
+                class="section-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="causes-body"
+                aria-labelledby="causes-title"
+                data-tip="Collapse Failures by cause"
+              >
+                <span class="section-label"
+                  ><span id="causes-title">Failures by cause</span></span
+                >
+                <span id="causes-summary" class="sub-heading-summary"></span>
+                <span class="toggle-arrow" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="section-body" id="causes-body">
+              <p id="causes-passed" class="hint"></p>
+              <p class="hint">
+                Failed tests grouped by what to do next, then by the same first
+                reason.
+              </p>
+              <div id="causes-list"></div>
+            </div>
+          </section>
+          <h3 id="results-heading" class="results-heading" tabindex="-1" hidden>
+            <button
+              id="results-toggle"
+              class="section-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="results-body"
+              aria-labelledby="results-title"
+              data-tip="Collapse Tests in this run"
+            >
+              <span class="section-label"
+                ><span id="results-title">Tests in this run</span></span
+              >
+              <span id="results-summary" class="sub-heading-summary"></span>
+              <span class="toggle-arrow" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="section-body" id="results-body">
+            <div
+              class="result-toolbar"
+              id="result-toolbar"
+              hidden
+              role="group"
+              aria-label="Filter run results"
+            >
+              <button
+                type="button"
+                data-result-filter="ALL"
+                aria-pressed="true"
+              >
+                All <span id="count-all">0</span>
+              </button>
+              <button
+                type="button"
+                data-result-filter="PASSED"
+                aria-pressed="false"
+              >
+                Passed <span id="count-passed">0</span>
+              </button>
+              <button
+                type="button"
+                data-result-filter="FAILED"
+                aria-pressed="false"
+              >
+                Failed <span id="count-failed">0</span>
+              </button>
+              <button
+                type="button"
+                data-result-filter="QUEUED"
+                aria-pressed="false"
+              >
+                Queued <span id="count-queued">0</span>
+              </button>
+              <button
+                type="button"
+                data-result-filter="NOT_DONE"
+                aria-pressed="false"
+                data-tip="Skipped, interrupted by Stop run, or not finished."
+              >
+                Skipped or stopped <span id="count-not-done">0</span>
+              </button>
+              <label class="result-search-label" for="result-search"
+                >Find a test in this run</label
+              >
+              <input
+                id="result-search"
+                type="search"
+                placeholder="Find a test code in this run"
+                data-tip="Filters the results below by test code, scenario title, or file."
+              />
+            </div>
+            <div
+              id="results-scroll"
+              class="results-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Run results list"
+            >
+              <div id="results"></div>
+              <button id="results-more" type="button" hidden>Show more</button>
+            </div>
+            <p id="result-empty" class="empty-state">
+              Results show up here after you run tests.
+            </p>
+          </div>
+          <details class="logs">
+            <summary class="section-toggle">
+              <span class="section-label">Process log</span>
+              <span class="toggle-arrow" aria-hidden="true"></span>
+            </summary>
+            <label for="log-search">Search log lines</label>
+            <input
+              id="log-search"
+              type="search"
+              placeholder="Error message or test name"
+            />
+            <p id="log-count" class="hint" role="status"></p>
+            <pre id="log">The log appears when a run starts.</pre>
+          </details>
+        </div>
+      </section>
+      <form id="history-period" class="history-period">
+        <div class="history-period-field">
+          <label for="history-period-choice"
+            >Period for cycle and history</label
+          >
+          <select
+            id="history-period-choice"
+            name="period"
+            data-tip="Choose the period for both the cycle summary and result history."
+          >
+            <option value="auto">Automatic</option>
+            <option value="1">1 day</option>
+            <option value="3">3 days</option>
+            <option value="7">7 days</option>
+            <option value="30">30 days</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="history-period-custom" hidden>
+          <div class="history-period-field">
+            <label for="history-period-days">Custom period (days)</label>
+            <input
+              id="history-period-days"
+              name="days"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="36500"
+              required
+              disabled
+              data-tip="Enter a number from 1 to 36500."
+            />
+          </div>
           <button
-            type="button"
-            data-result-filter="PASSED"
-            aria-pressed="false"
+            type="submit"
+            data-tip="Apply the custom period to both panels."
           >
-            Passed <span id="count-passed">0</span>
-          </button>
-          <button type="button" data-result-filter="OTHER" aria-pressed="false">
-            Other <span id="count-other">0</span>
+            Apply
           </button>
         </div>
-        <div id="results"></div>
-        <p id="result-empty" class="empty-state">
-          Results show up here after you run tests.
-        </p>
-        <details class="logs">
-          <summary>Process log</summary>
-          <label for="log-search">Search log lines</label>
-          <input
-            id="log-search"
-            type="search"
-            placeholder="Error message or test name"
-          />
-          <p id="log-count" class="hint" role="status"></p>
-          <pre id="log">The log appears when a run starts.</pre>
-        </details>
+      </form>
+      <section class="health" id="cycle" aria-labelledby="cycle-heading">
+        <div class="section-heading">
+          <h2 id="cycle-heading">
+            <button
+              id="cycle-toggle"
+              class="section-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="cycle-body"
+              aria-labelledby="cycle-title"
+              data-tip="Collapse Regression cycle"
+            >
+              <span class="panel-number" aria-hidden="true">04</span>
+              <span class="section-label"
+                ><span id="cycle-title">Regression cycle</span
+                ><span class="panel-subtitle" id="cycle-status" role="status"
+                  >Reading the run history…</span
+                ></span
+              >
+
+              <span class="toggle-arrow" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="cycle-actions">
+            <button
+              id="cycle-open"
+              type="button"
+              disabled
+              data-tip="Name a cycle and choose its test coverage."
+            >
+              Open cycle
+            </button>
+            <button
+              id="cycle-close"
+              type="button"
+              hidden
+              data-tip="Close this cycle and include it in the trend."
+            >
+              Close cycle
+            </button>
+          </div>
+        </div>
+        <div class="section-body" id="cycle-body">
+          <div id="cycle-overview" data-no-translate></div>
+          <div id="cycle-pick" class="cycle-actions" hidden>
+            <button
+              id="cycle-pick-unrun"
+              type="button"
+              data-tip="Put every test of this cycle without a pass or fail yet (never run, skipped, or stopped) into a new selection."
+            >
+              Select not yet run
+            </button>
+            <button
+              id="cycle-pick-failed"
+              type="button"
+              data-tip="Put every test whose latest result in this cycle failed into a new selection."
+            >
+              Select failed in cycle
+            </button>
+          </div>
+          <form id="cycle-attach-form" class="cycle-attach" hidden>
+            <label for="cycle-unassigned">Unassigned run</label>
+            <div class="cycle-actions">
+              <select
+                id="cycle-unassigned"
+                required
+                data-tip="Choose a recorded run to add to the active cycle."
+              ></select>
+              <button
+                id="cycle-attach"
+                type="submit"
+                data-tip="Add this run to the active cycle using its original date."
+              >
+                Add run to cycle
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+      <section class="health" id="health" aria-labelledby="health-heading">
+        <div class="section-heading">
+          <h2 id="health-heading">
+            <button
+              id="health-toggle"
+              class="section-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="health-body"
+              aria-labelledby="health-title"
+              data-tip="Collapse Result history"
+            >
+              <span class="panel-number" aria-hidden="true">05</span>
+              <span class="section-label"
+                ><span id="health-title">Result history</span
+                ><span class="panel-subtitle" id="health-subtitle"
+                  >Latest results from the regression history</span
+                ></span
+              >
+
+              <span class="toggle-arrow" aria-hidden="true"></span>
+            </button>
+          </h2>
+        </div>
+        <div class="section-body" id="health-body">
+          <p id="health-status" class="empty-state" role="status">
+            Reading the run history…
+          </p>
+          <div id="health-content" hidden>
+            <h3>By feature</h3>
+            <p class="hint">
+              Each scenario counts once, with its result from the latest run
+              that included it in this period. Results skipped after a completed
+              result keep the earlier status.
+            </p>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Results by feature"
+            >
+              <table class="health-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Feature</th>
+                    <th scope="col">Scenarios</th>
+                    <th scope="col">Passed</th>
+                    <th scope="col">Failed</th>
+                    <th scope="col">Skipped or stopped</th>
+                    <th scope="col">Never run</th>
+                    <th scope="col">Results from</th>
+                  </tr>
+                </thead>
+                <tbody id="health-features"></tbody>
+              </table>
+            </div>
+            <details id="flaky-block" class="health-fold">
+              <summary
+                id="flaky-summary"
+                data-tip="Tests that passed in one run and failed in another."
+              >
+                Changed result between runs
+              </summary>
+              <p class="hint">
+                Passed in one run and failed in another, oldest result first.
+                Check these before you report a failure as a defect.
+              </p>
+              <ul id="flaky"></ul>
+              <div class="cycle-actions">
+                <button
+                  id="flaky-prev"
+                  type="button"
+                  data-tip="Show the previous page of changed results."
+                >
+                  Previous
+                </button>
+                <span id="flaky-page" role="status"></span>
+                <button
+                  id="flaky-next"
+                  type="button"
+                  data-tip="Show the next page of changed results."
+                >
+                  Next
+                </button>
+              </div>
+            </details>
+            <details id="health-cases" class="health-fold">
+              <summary
+                data-tip="See each result’s status and age in this period."
+              >
+                Latest result by test
+              </summary>
+              <ul id="health-case-list"></ul>
+              <div class="cycle-actions">
+                <button
+                  id="health-case-prev"
+                  type="button"
+                  data-tip="Show the previous page of test results."
+                >
+                  Previous
+                </button>
+                <span id="health-case-page" role="status"></span>
+                <button
+                  id="health-case-next"
+                  type="button"
+                  data-tip="Show the next page of test results."
+                >
+                  Next
+                </button>
+              </div>
+            </details>
+            <h3>Recent runs</h3>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Recent runs"
+            >
+              <table class="health-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Started</th>
+                    <th scope="col">Tests</th>
+                    <th scope="col">Passed</th>
+                    <th scope="col">Failed</th>
+                    <th scope="col">Took</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Ended as</th>
+                  </tr>
+                </thead>
+                <tbody id="health-runs"></tbody>
+              </table>
+            </div>
+            <p class="hint">
+              Runner and terminal runs are included. History stays when reports
+              are deleted.
+            </p>
+          </div>
+        </div>
       </section>
     </main>
+    <dialog id="cycle-dialog" aria-labelledby="cycle-dialog-heading">
+      <form id="cycle-form">
+        <h2 id="cycle-dialog-heading">Open regression cycle</h2>
+        <label for="cycle-name">Cycle name</label>
+        <input id="cycle-name" maxlength="64" required autocomplete="off" />
+        <label for="cycle-scope">Test coverage</label>
+        <select id="cycle-scope">
+          <option value="all">All tests</option>
+          <option value="selection">Current run selection</option>
+        </select>
+        <p id="cycle-form-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            data-close-dialog
+            data-tip="Return without opening a cycle."
+          >
+            Cancel
+          </button>
+          <button
+            id="cycle-submit"
+            class="primary"
+            type="submit"
+            data-tip="Save this coverage and start recording results in the new cycle."
+          >
+            Open cycle
+          </button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="help-dialog" aria-labelledby="help-heading">
       <div class="dialog-heading">
-        <h2 id="help-heading">Working with Demoqa Tests</h2>
+        <h2 id="help-heading">Working with DemoQA Tests</h2>
         <button type="button" data-close-dialog>Close</button>
       </div>
       <div class="help-section">
-        <h3>Start with one scenario</h3>
+        <h3>Running tests</h3>
         <p>
-          Search by TC number or scenario title. Open a feature, then check a
-          test. Steps shows a scenario's steps before you pick it.
+          Search by test code or title, open a feature, and check the tests you
+          need. Choose Review run to change the test data, browser, or profile
+          for this run. Your .env and data files stay as they are.
         </p>
-        <h3>Check the order before running</h3>
+        <h3>Regression cycle</h3>
         <p>
-          Selected tests keeps the run order. Up and Down move a test, Remove
-          takes it out of the selection.
-        </p>
-        <p>
-          Read About to run before you press Run. Tests open the live
-          demoqa.com, so they need an internet connection.
-        </p>
-        <h3>Reuse a selection as a suite</h3>
-        <p>
-          Name the selection and save it as a suite. Suites are stored in
-          test-suites.json, so npm run suite in the terminal runs the same list.
-          This browser also remembers your last selection for this workspace.
+          Open a cycle before a large regression. Every run is recorded in it,
+          from this runner and from the terminal. Select not yet run and Select
+          failed in cycle pick up where you stopped. Close the cycle when the
+          regression is done.
         </p>
         <h3>Read the results</h3>
         <p>
-          Filter by Failed to read the cause and open the code in VS Code.
-          Select failed tests replaces the selection with only the failed ones.
-          Export summary downloads statuses and failure reasons, without the
-          process log.
+          Failures by cause sorts failed tests into To triage (Possible defect,
+          Unverified), Known defect, and Environment issue. Review failed tests
+          prepares them for another run. Summary for chat gives text to paste
+          into a chat.
         </p>
+        <h3>Share and archive</h3>
+        <p>
+          Open HTML report shows every screenshot. Download report ZIP holds the
+          report and its summary PDF.
+        </p>
+        <h3>Suites</h3>
+        <p>
+          Save a selection as a suite to run it again later. From the terminal:
+        </p>
+        <p><code>npm run suite -- "Suite name"</code></p>
+        <h3>Terms</h3>
+        <dl class="glossary">
+          <dt>Possible defect</dt>
+          <dd>
+            The screen differs from the expected result. Check it by hand before
+            you report it.
+          </dd>
+          <dt>Unverified</dt>
+          <dd>
+            Cause not confirmed yet: a page change, a slow page, or the script.
+            Check it before drawing a conclusion.
+          </dd>
+          <dt>Known defect</dt>
+          <dd>Listed for this test in tools/report/known-defects.json.</dd>
+          <dt>Environment issue</dt>
+          <dd>
+            Network failure, a server error, or a closed browser. Not a defect
+            by itself.
+          </dd>
+          <dt>Known (code)</dt>
+          <dd>Failed again on the known defect with that code.</dd>
+          <dt>New</dt>
+          <dd>A possible defect that is not in the known defect list yet.</dd>
+          <dt>Request retest / closure</dt>
+          <dd>
+            A known defect whose test now passes. Retest it, then close it.
+          </dd>
+        </dl>
         <h3>Stopping a run</h3>
         <p>
-          Stop run asks Cucumber to stop and waits for the browser to close. A
-          stopped run does not build a new report. Its messages and summary are
-          still archived in reports/ui-runs.
+          Stop run ends the current test and closes the browser. The tests that
+          finished keep their results.
         </p>
       </div>
       <div class="shortcuts">
         <h3>Keyboard shortcuts</h3>
         <p class="hint">
-          Mac: <kbd>⌥</kbd> is the Option key. Windows/Linux: use
-          <kbd>Alt</kbd>. <kbd>/</kbd>, <kbd>?</kbd>, and <kbd>Esc</kbd> work on
-          both.
+          On Mac, ⌥ is the Option key. On Windows and Linux, use Alt.
         </p>
         <dl>
           <dt><kbd>/</kbd></dt>
@@ -347,10 +957,536 @@
           <dd>Go to the selected tests</dd>
           <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>3</kbd></dt>
           <dd>Go to the run results</dd>
+          <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>4</kbd></dt>
+          <dd>Go to the regression cycle</dd>
+          <dt><kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>5</kbd></dt>
+          <dd>Go to the result history</dd>
           <dt><kbd>Esc</kbd></dt>
           <dd>Close a dialog</dd>
         </dl>
       </div>
+    </dialog>
+    <dialog id="reports-dialog" aria-labelledby="reports-heading">
+      <div class="dialog-heading">
+        <h2 id="reports-heading">Clean up reports</h2>
+        <button type="button" data-close-dialog>Close</button>
+      </div>
+      <p class="hint">
+        Deletes report files and screenshots in this workspace. Features,
+        suites, test data, and the regression history stay.
+      </p>
+      <form id="retention-form" class="report-age" novalidate>
+        <fieldset id="retention-fields" disabled>
+          <legend>Automatic retention</legend>
+          <div class="retention-presets">
+            <label for="retention-1">
+              <input
+                id="retention-1"
+                type="radio"
+                name="retention"
+                value="1"
+                data-tip="Keep report folders for 1 day."
+              />
+              1 day
+            </label>
+            <label for="retention-7">
+              <input
+                id="retention-7"
+                type="radio"
+                name="retention"
+                value="7"
+                data-tip="Keep report folders for 7 days."
+              />
+              7 days
+            </label>
+            <label for="retention-30">
+              <input
+                id="retention-30"
+                type="radio"
+                name="retention"
+                value="30"
+                data-tip="Keep report folders for 30 days."
+              />
+              30 days
+            </label>
+            <label for="retention-custom">
+              <input
+                id="retention-custom"
+                type="radio"
+                name="retention"
+                value="custom"
+                data-tip="Enter a custom number of days."
+              />
+              Custom
+            </label>
+          </div>
+          <div id="retention-custom-row" hidden>
+            <label for="retention-days">Custom retention (days)</label>
+            <div class="report-age-row">
+              <input
+                id="retention-days"
+                type="number"
+                min="1"
+                max="36500"
+                step="1"
+                required
+                inputmode="numeric"
+                aria-describedby="retention-status"
+                data-tip="Enter a number from 1 to 36500."
+              />
+              <button
+                id="retention-save"
+                type="submit"
+                data-tip="Save automatic retention for future runs."
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </fieldset>
+        <p id="retention-status" role="status"></p>
+        <p id="retention-warning" hidden>
+          Reports and screenshots older than 24 hours may move to the Trash
+          after the next run. Open cycles and the latest report stay.
+        </p>
+      </form>
+      <form id="prune-form" class="report-age">
+        <h3>Old report folders</h3>
+        <p>
+          Dated reports, screenshot snapshots, and runner archives older than
+          this. Open cycles and the latest report stay.
+        </p>
+        <label for="prune-days">Keep folders for (days)</label>
+        <div class="report-age-row">
+          <input
+            id="prune-days"
+            type="number"
+            min="1"
+            max="36500"
+            step="1"
+            required
+            placeholder="30"
+            inputmode="numeric"
+          />
+          <button
+            id="prune-preview"
+            type="submit"
+            data-tip="List the folders that match this retention period."
+          >
+            Preview folders
+          </button>
+        </div>
+        <p id="prune-status" role="status"></p>
+        <ul
+          id="prune-list"
+          class="archive-preview"
+          tabindex="0"
+          aria-label="Folders in the retention preview"
+          hidden
+        ></ul>
+        <button
+          id="prune-apply"
+          type="button"
+          class="danger"
+          hidden
+          data-tip="Permanently delete the folders in this preview."
+        >
+          Delete listed folders
+        </button>
+      </form>
+      <div class="report-option">
+        <div>
+          <h3>Exports</h3>
+          <p>Removes summary PDFs and report ZIPs. The reports stay.</p>
+        </div>
+        <button id="delete-exports" type="button">Delete exports</button>
+      </div>
+      <fieldset class="report-pick">
+        <legend>Pick files</legend>
+        <label class="check-control report-pick-all"
+          ><input id="reports-select-all" type="checkbox" />Select all</label
+        >
+        <ul id="reports-list"></ul>
+        <button id="delete-selected-reports" type="button" disabled>
+          Delete selected
+        </button>
+      </fieldset>
+      <div class="report-option">
+        <div>
+          <h3>Everything</h3>
+          <p>
+            Empties the reports folder: last run, HTML reports, exports, and
+            archived runner results. This cannot be undone.
+          </p>
+        </div>
+        <button id="delete-all-reports" class="danger" type="button">
+          Delete all reports
+        </button>
+      </div>
+    </dialog>
+    <dialog id="confirm-dialog" aria-labelledby="confirm-heading">
+      <form method="dialog">
+        <h2 id="confirm-heading"></h2>
+        <p id="confirm-text"></p>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel" autofocus>Cancel</button>
+          <button id="confirm-ok" class="danger" type="submit" value="ok">
+            Delete
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="reports-result" aria-labelledby="reports-result-heading">
+      <h2 id="reports-result-heading"></h2>
+      <p id="reports-result-text"></p>
+      <ul id="reports-result-list"></ul>
+      <div class="dialog-actions">
+        <button type="button" data-close-dialog>OK</button>
+      </div>
+    </dialog>
+    <dialog id="shot-dialog" class="shot-dialog" aria-labelledby="shot-heading">
+      <div class="dialog-heading">
+        <h2 id="shot-heading">Screenshot</h2>
+        <div class="inline">
+          <a id="shot-full" href="#" target="_blank" rel="noopener"
+            >Open full size</a
+          >
+          <button type="button" data-close-dialog>Close</button>
+        </div>
+      </div>
+      <img id="shot-image" alt="" />
+    </dialog>
+    <dialog id="chat-dialog" aria-labelledby="chat-heading">
+      <div class="dialog-heading">
+        <h2 id="chat-heading">Summary for chat</h2>
+        <button type="button" data-close-dialog>Close</button>
+      </div>
+      <p class="hint">
+        Plain text for WhatsApp, Teams, or email. Check it before you send it.
+      </p>
+      <label class="sr-only" for="chat-text">Summary text</label>
+      <textarea id="chat-text" rows="14" readonly></textarea>
+      <div class="dialog-actions">
+        <p id="chat-copy-status" role="status"></p>
+        <button id="chat-copy" type="button">Copy to clipboard</button>
+      </div>
+    </dialog>
+    <dialog id="run-review" aria-labelledby="run-review-title">
+      <form id="run-review-form">
+        <div class="dialog-heading">
+          <h2 id="run-review-title">Review run</h2>
+          <button id="run-review-back" type="button" data-close-dialog>
+            Back to catalog
+          </button>
+        </div>
+        <div id="run-review-stale" class="stale-banner" role="alert" hidden>
+          <strong>Restart the runner.</strong>
+          <span
+            >The runner was updated after you started npm run ui. Stop it, then
+            run npm run ui again before reviewing or starting tests.</span
+          >
+        </div>
+        <div class="run-review-content">
+          <div class="run-review-messages">
+            <p id="run-review-summary">Checking the run order…</p>
+            <p id="run-review-status" class="hint" role="status"></p>
+            <p id="run-review-error" class="error-text" role="alert"></p>
+            <button id="run-review-retry" type="button" hidden>
+              Refresh preview
+            </button>
+          </div>
+          <div class="run-review-grid">
+            <div class="run-review-controls">
+              <div
+                class="review-tabs"
+                role="tablist"
+                aria-label="Run inputs"
+                id="run-tabs"
+              >
+                <button
+                  id="run-tab-tests"
+                  class="review-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  aria-controls="run-panel-tests"
+                  data-tip="See every test in this run, in order."
+                >
+                  Tests
+                </button>
+                <button
+                  id="run-tab-data"
+                  class="review-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="run-panel-data"
+                  tabindex="-1"
+                  data-tip="Change the test data these tests read."
+                >
+                  Test data
+                </button>
+                <button
+                  id="run-tab-settings"
+                  class="review-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="run-panel-settings"
+                  tabindex="-1"
+                  data-tip="Browser, timeout, screenshots, and video for this run."
+                >
+                  Run settings
+                </button>
+                <button
+                  id="run-tab-profiles"
+                  class="review-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="run-panel-profiles"
+                  tabindex="-1"
+                  data-tip="Load, save or delete local run profiles."
+                >
+                  Profiles
+                </button>
+              </div>
+              <div class="review-scroll" id="run-review-scroll">
+                <div
+                  id="run-panel-tests"
+                  class="review-panel"
+                  role="tabpanel"
+                  aria-labelledby="run-tab-tests"
+                >
+                  <div class="inline">
+                    <button
+                      id="copy-plan"
+                      type="button"
+                      data-tip="Copy the ordered test list to the clipboard."
+                      disabled
+                    >
+                      Copy test order
+                    </button>
+                  </div>
+                  <ol id="plan-cases"></ol>
+                </div>
+                <div
+                  id="run-panel-data"
+                  class="review-panel"
+                  role="tabpanel"
+                  aria-labelledby="run-tab-data"
+                  hidden
+                >
+                  <p id="run-data-empty" class="hint" hidden>
+                    The selected tests do not read any test data.
+                  </p>
+                  <div id="run-data-tools" class="data-tools" hidden>
+                    <p id="run-data-hint" class="hint">
+                      Leave a field blank to use the value from your profile or
+                      the test data file. Changes apply to this run only.
+                    </p>
+                    <div>
+                      <label for="run-data-search">Find a field</label>
+                      <input
+                        id="run-data-search"
+                        type="search"
+                        autocomplete="off"
+                        placeholder="Name or path"
+                      />
+                    </div>
+                    <label class="check-row" for="run-data-changed">
+                      <input id="run-data-changed" type="checkbox" />
+                      <span>Changed only</span>
+                    </label>
+                  </div>
+                  <div id="run-data-editor"></div>
+                  <p id="run-data-nomatch" class="hint" hidden>
+                    No field matches your search.
+                  </p>
+                </div>
+                <div
+                  id="run-panel-settings"
+                  class="review-panel"
+                  role="tabpanel"
+                  aria-labelledby="run-tab-settings"
+                  hidden
+                >
+                  <div class="run-settings-fields">
+                    <div>
+                      <label for="run-browser">Browser</label>
+                      <div class="select-control">
+                        <select id="run-browser" disabled>
+                          <option value="">Use profile or workspace</option>
+                          <option value="webkit">WebKit</option>
+                          <option value="chromium">Chromium</option>
+                          <option value="firefox">Firefox</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="run-headless">Browser window</label>
+                      <div class="select-control">
+                        <select id="run-headless" disabled>
+                          <option value="">Use profile or workspace</option>
+                          <option value="false">Show window</option>
+                          <option value="true">Hide window</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="run-timeout">Step timeout (ms)</label>
+                      <input
+                        id="run-timeout"
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="Use profile or workspace"
+                        disabled
+                      />
+                    </div>
+                    <div>
+                      <label for="run-screenshot">Screenshots</label>
+                      <div class="select-control">
+                        <select id="run-screenshot" disabled>
+                          <option value="">Use profile or workspace</option>
+                          <option value="expected">
+                            Expected results and failures
+                          </option>
+                          <option value="true">Every step</option>
+                          <option value="false">Failures only</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="run-recordVideo">Video</label>
+                      <div class="select-control">
+                        <select
+                          id="run-recordVideo"
+                          data-tip="Records every test and attaches the video to the report."
+                          disabled
+                        >
+                          <option value="">Use profile or workspace</option>
+                          <option value="true">On</option>
+                          <option value="false">Off</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  id="run-panel-profiles"
+                  class="review-panel"
+                  role="tabpanel"
+                  aria-labelledby="run-tab-profiles"
+                  hidden
+                >
+                  <label for="run-profile">Profile</label>
+                  <div class="select-control">
+                    <select id="run-profile" disabled>
+                      <option value="">Default workspace</option>
+                    </select>
+                  </div>
+                  <p id="run-data-ignored" class="hint" hidden></p>
+                  <label for="run-profile-name">Profile name</label>
+                  <input
+                    id="run-profile-name"
+                    type="text"
+                    maxlength="80"
+                    autocomplete="off"
+                    disabled
+                  />
+                  <div class="inline">
+                    <button id="run-profile-save" type="button" disabled>
+                      Save profile
+                    </button>
+                    <button
+                      id="run-profile-save-new"
+                      type="button"
+                      data-tip="Create a copy with a different name and keep the selected profile."
+                      disabled
+                      hidden
+                    >
+                      Save as new profile
+                    </button>
+                    <button
+                      id="run-profile-delete"
+                      type="button"
+                      disabled
+                      hidden
+                    >
+                      Delete profile
+                    </button>
+                  </div>
+                </div>
+                <button id="run-reuse" type="button" hidden>
+                  Reuse last run’s changes
+                </button>
+              </div>
+            </div>
+            <div class="run-review-preview">
+              <h3>Settings for this run</h3>
+              <dl>
+                <div>
+                  <dt>Profile</dt>
+                  <dd id="run-review-profile"></dd>
+                </div>
+                <div>
+                  <dt>Target URL</dt>
+                  <dd id="run-review-target" data-no-translate></dd>
+                </div>
+                <div>
+                  <dt>Browser</dt>
+                  <dd>
+                    <span id="run-effective-browser"></span>
+                    <span id="run-browser-source" class="source-tag"></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Browser window</dt>
+                  <dd>
+                    <span id="run-effective-headless"></span>
+                    <span id="run-headless-source" class="source-tag"></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Step timeout (ms)</dt>
+                  <dd>
+                    <span id="run-effective-timeout"></span>
+                    <span id="run-timeout-source" class="source-tag"></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Screenshots</dt>
+                  <dd>
+                    <span id="run-effective-screenshot"></span>
+                    <span id="run-screenshot-source" class="source-tag"></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Video</dt>
+                  <dd>
+                    <span id="run-effective-recordVideo"></span>
+                    <span id="run-recordVideo-source" class="source-tag"></span>
+                  </dd>
+                </div>
+              </dl>
+              <h4>Test data</h4>
+              <p id="run-review-data-empty" class="hint" hidden>
+                The selected tests do not read any test data.
+              </p>
+              <div id="run-review-data"></div>
+            </div>
+          </div>
+        </div>
+        <div class="run-review-actions">
+          <div id="run-confirm-reason" class="run-reason" role="status"></div>
+          <button class="primary" id="run-confirm" type="submit" disabled>
+            Run tests
+          </button>
+        </div>
+      </form>
     </dialog>
     <dialog id="preview-dialog" aria-labelledby="preview-heading">
       <div class="dialog-heading">
@@ -364,9 +1500,21 @@
         Read from the local .feature file. This does not run the test.
       </p>
     </dialog>
-    <footer>
-      Demoqa Tests · Local runner
-      <span>Only reachable from this computer (127.0.0.1).</span>
-    </footer>
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    <div id="run-bar" class="run-bar" hidden>
+      <p id="run-bar-text" role="status"></p>
+      <a
+        href="#execution"
+        data-tip="Scroll to the run results and the progress of this run."
+        >Show results</a
+      ><button
+        id="run-bar-stop"
+        type="button"
+        data-tip="Stop the current test and close the browser."
+      >
+        Stop run
+      </button>
+    </div>
+    <footer>DemoQA Tests · Local runner</footer>
   </body>
 </html>

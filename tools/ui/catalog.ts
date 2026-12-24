@@ -7,7 +7,9 @@ import {
   Parser,
   compile,
 } from '@cucumber/gherkin';
-import { IdGenerator, type GherkinDocument } from '@cucumber/messages';
+import { IdGenerator } from '@cucumber/messages';
+
+import { nodeLines, testCaseCode } from '../report/test-case.ts';
 
 export interface Case {
   id: string;
@@ -26,30 +28,6 @@ export interface Catalog {
 export interface Plan {
   requested: string[];
   cases: Case[];
-}
-
-const TC_TAG = /^@[A-Z][A-Z0-9]*-\d+(_\d+)?$/;
-
-export function testCaseCode(tags: string[]): string | undefined {
-  return tags.find((tag) => TC_TAG.test(tag))?.slice(1);
-}
-
-export function nodeLines(
-  document: GherkinDocument,
-): Map<string, { line: number }> {
-  const lines = new Map<string, { line: number }>();
-  const visit = (value: unknown): void => {
-    if (!value || typeof value !== 'object') return;
-    const node = value as Record<string, unknown>;
-    if (typeof node.id === 'string' && node.location)
-      lines.set(node.id, { line: (node.location as { line: number }).line });
-    for (const child of Object.values(node)) {
-      if (Array.isArray(child)) child.forEach(visit);
-      else if (child && typeof child === 'object') visit(child);
-    }
-  };
-  visit(document.feature);
-  return lines;
 }
 
 export function featureFiles(root: string): string[] {

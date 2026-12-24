@@ -22,7 +22,7 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      - name: Typecheck, format, and unit tests
+      - name: Typecheck, format, architecture, and unit tests
         run: npm run check
 
       - name: Runner UI in Chromium
@@ -38,5 +38,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-report
-          path: reports/test-report.html
+          path: reports/20*/
           retention-days: 14

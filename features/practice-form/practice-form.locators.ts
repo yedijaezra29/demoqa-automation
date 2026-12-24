@@ -92,6 +92,10 @@ export class PracticeFormLocators {
     });
   }
 
+  get confirmationTitle(): Locator {
+    return this.confirmation.locator('.modal-title');
+  }
+
   confirmationValue(label: string): Locator {
     return this.confirmation
       .getByRole('row')

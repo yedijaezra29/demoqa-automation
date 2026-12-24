@@ -14,12 +14,14 @@ A one-page overview of this project is live at [yedijaezra29.github.io/demoqa-au
   - [Running tests](#running-tests)
   - [Running a Test Suite](#running-a-test-suite)
   - [Runner UI](#runner-ui)
+  - [Regression cycles](#regression-cycles)
   - [Managing the report](#managing-the-report)
   - [Checking the code](#checking-the-code)
   - [Overriding settings for one run](#overriding-settings-for-one-run)
 - [Terminal output](#terminal-output)
   - [Example: finding where a test failed](#example-finding-where-a-test-failed)
 - [HTML report](#html-report)
+  - [How failures are grouped](#how-failures-are-grouped)
 - [Why I built a custom terminal output and report](#why-i-built-a-custom-terminal-output-and-report)
   - [Terminal: default vs custom](#terminal-default-vs-custom)
   - [HTML report: default vs custom](#html-report-default-vs-custom)
@@ -58,7 +60,7 @@ Run every test:
 npm test
 ```
 
-When the run finishes, the HTML report opens in your browser. The file is `reports/test-report.html`.
+When the run finishes, the HTML report opens in your browser. Each run gets its own folder, for example `reports/2026-12-24/test-report-all-features/`, so an earlier report is never overwritten.
 
 To run one page only:
 
@@ -88,7 +90,7 @@ Run every command from the project root.
 | `npm run test:raw`            | Run every test without building a report (faster)   |
 | `npm run test:headed`         | Run every test with the browser visible             |
 
-Every scenario has a TC number (`@WEBTABLES-01` to `@WEBTABLES-09`, `@DROPPABLE-01` to `04`, `@RESIZABLE-01` to `05`, `@FORM-01` to `10`) and a `@positive` or `@negative` tag. A few examples:
+Every scenario has a test code (`@WEBTABLES-01` to `@WEBTABLES-09`, `@DROPPABLE-01` to `04`, `@RESIZABLE-01` to `05`, `@FORM-01` to `10`) and a `@positive` or `@negative` tag. A few examples:
 
 ```bash
 npm test -- --tags @positive
@@ -107,7 +109,7 @@ npm test -- --tags "@WEBTABLES-01 or @FORM-01"
 
 Available suites: Regression (every scenario), Smoke (one main scenario per page), Positive, and Negative. Scenarios run in the order listed in the suite.
 
-The suites live in `test-suites.json`. Each entry names a scenario by its feature file, title, and TC tag, not by line number, so adding lines to a `.feature` file does not break a suite. If a scenario's title changes, the run skips that entry and prints which one. Suites can be created in the [runner UI](#runner-ui) or by editing the file: copy one suite, change its `name`, and edit its `entries`.
+The suites live in `test-suites.json`. Each entry names a scenario by its feature file, title, and test code, not by line number, so adding lines to a `.feature` file does not break a suite. If a scenario's title changes, the run skips that entry and prints which one. Suites can be created in the [runner UI](#runner-ui) or by editing the file: copy one suite, change its `name`, and edit its `entries`.
 
 ### Runner UI
 
@@ -115,15 +117,23 @@ The suites live in `test-suites.json`. Each entry names a scenario by its featur
 npm run ui
 ```
 
-Then open `http://127.0.0.1:4317`. The page is a local test runner for people who would rather click than type tags:
+Then open `http://127.0.0.1:4317`. The page is a local test runner for people who would rather click than type tags. The ID button in the header switches it to Indonesian.
 
-- Search scenarios by TC number, title, or tag, and filter by feature. Check scenarios one by one or a whole feature at once.
-- Put the selection in order with Up and Down. The run follows that order.
-- Save the selection as a suite. It is written to `test-suites.json`, so `npm run suite` runs the same list.
-- Press Run. Each test case shows its steps while it runs, then PASSED or FAILED. A failed test shows the same plain-language reason as the terminal, and its Scenario and Code links open the file at that line in VS Code.
-- After the run, open the HTML report, export a JSON summary, or press Select failed tests to select only the failed tests for the next run.
+**Pick and order tests.** Search by test code, title, or tag, and filter by feature. The run follows the order you set with Up and Down. Save the selection as a suite and it is written to `test-suites.json`, so `npm run suite` runs the same list.
 
-The server listens on 127.0.0.1 only and rejects requests from other origins. Use `UI_PORT` to pick another port. Only one run happens at a time, across the UI, `npm run suite`, and `npm run ui:run`. Stop run waits for the browser to close and skips the report. Each run's messages and summary are archived in `reports/ui-runs/<run id>/`.
+**Review before running.** Review run opens a dialog with the run plan, the test data those tests read, and the settings (browser, visible or hidden window, timeout, screenshots, video). A value changed here applies to that run only and never touches the JSON files. Save a set of changes as a profile to use it again. Profiles stay on your machine in `.vscode/demoqa-ui-profiles.json`, which git ignores.
+
+<img src="docs/images/runner-review.png" alt="Review run dialog on the Test data tab, with the settings for the run beside it" width="100%">
+
+**Follow the run.** Each test shows its steps, screenshots, and an estimate of the time left based on earlier runs. A failed test shows the same plain-language reason as the terminal, and its Scenario and Code links open the file at that line in VS Code.
+
+**Sort out the failures.** Failed tests with the same cause become one entry. You can rerun just those tests, move the cause to another group, or set its severity and priority. Summary for chat gives you a short text to paste to the team.
+
+<img src="docs/images/runner-results.png" alt="Run results in the runner UI, with failed tests grouped by cause" width="100%">
+
+**Clean up.** Clean up reports lists the report folders with their size and deletes the ones you select.
+
+The server listens on 127.0.0.1 only and rejects requests from other origins. Use `UI_PORT` to pick another port. Only one run happens at a time, across the UI, `npm run suite`, and `npm run ui:run`. Stop run waits for the browser to close and skips the report. If you edit the runner's own code while it is open, the page asks you to restart it.
 
 The same runner works without the page:
 
@@ -134,24 +144,44 @@ The same runner works without the page:
 | `npm run ui:run -- --feature features/resizable/resizable.feature` | Run one feature file                           |
 | `npm run ui:run -- --suite Smoke`                                  | Run a suite (same as `npm run suite -- Smoke`) |
 
+### Regression cycles
+
+A cycle collects several runs into one result, for example every run for one release. The latest result of each test counts, so you can see which tests have not run yet and which still fail. Open and close a cycle in the runner UI or from the terminal:
+
+```bash
+CYCLE="Release 1" npm run cycle:open
+npm test
+CYCLE="Release 1" npm run cycle:close
+```
+
+Results are kept in `history/`, which git ignores. The runner UI and the report read them to show the trend, tests whose result changes between runs, and whether a failure is new.
+
 ### Managing the report
 
-| Command                | What it does                                  |
-| ---------------------- | --------------------------------------------- |
-| `npm run report`       | Rebuild the report from the last test run     |
-| `npm run report:open`  | Open the last report in the browser           |
-| `npm run report:clean` | Delete the `reports/` folder and its contents |
+| Command                                       | What it does                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------- |
+| `npm run report`                              | Rebuild the report from the last test run                           |
+| `npm run report:open`                         | Open the last report in the browser                                 |
+| `npm run report:summary`                      | Save a short PDF summary next to the last report                    |
+| `npm run report:summary -- --appendix`        | The same PDF, plus the details of every failed test                 |
+| `npm run report:zip`                          | Zip the last report with its screenshots, ready to send             |
+| `npm run report:prune`                        | List report folders older than 30 days without deleting them        |
+| `npm run report:prune -- --keep-days 7 --yes` | Delete report folders older than 7 days                             |
+| `npm run report:clean`                        | Delete everything in `reports/`. The results in `history/` are kept |
+
+Add `-- --id` to `report:summary` or `report:zip` for Indonesian. On macOS, report folders older than 30 days move to the Trash after a run. Set `AUTO_PRUNE=0` to turn that off.
 
 ### Checking the code
 
-| Command                   | What it does                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm run check`           | TypeScript type check, format check, and unit tests                                        |
-| `npm run typecheck`       | TypeScript type check only                                                                 |
-| `npm run format`          | Format every file                                                                          |
-| `npm run format:check`    | Check formatting without changing files                                                    |
-| `npm run test:unit`       | Unit tests for the failure messages, the runner, and the VS Code extension                 |
-| `npm run test:ui:browser` | Click through the runner UI in headless Chrome, both themes, 13 widths from 320 to 1920 px |
+| Command                   | What it does                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`           | TypeScript, format, architecture rules, and unit tests                                                             |
+| `npm run typecheck`       | TypeScript type check only                                                                                         |
+| `npm run format`          | Format every file                                                                                                  |
+| `npm run format:check`    | Check formatting without changing files                                                                            |
+| `npm run lint:arch`       | Check the [rules for writing tests](#rules-for-writing-tests): no fixed waits, no selectors outside locators files |
+| `npm run test:unit`       | Unit tests for the report, history, runner, and VS Code extension                                                  |
+| `npm run test:ui:browser` | Click through the runner UI in headless Chrome, both themes, 13 widths from 320 to 1920 px                         |
 
 ### Overriding settings for one run
 
@@ -238,19 +268,45 @@ Every run ends with a summary and a list of test cases to check. To see every st
 
 ## HTML report
 
-I also built the HTML report myself, and use it on several projects at work. It replaces Cucumber's default report. `npm test` writes `reports/test-report.html` and opens it in the browser. The report is a single file, so you can double-click it or send it to someone without a server. It has five tabs:
+I also built the HTML report myself, and use it on several projects at work. It replaces Cucumber's default report. `npm test` writes it to its own folder under `reports/` and opens it in the browser. It needs no server. The screenshots are separate files in that folder, so use `npm run report:zip` to send it to someone.
 
-- **Overview**: pass rate, results per page, failed test cases, and the duration of each test case.
-- **Scenarios & Steps**: every test case and its steps with status, duration, logs, error messages, and screenshots. Searchable and filterable by status.
-- **Screenshots**: every screenshot in one gallery. By default one is taken at each result check (Then/And steps) and whenever a test case fails.
-- **Errors & Warnings**: all failures in one list, with stack traces that use paths relative to the project folder.
+The top of the page shows the pass rate, the number of failed tests, and the causes with the most failures. Below it are four tabs:
+
+- **Regression overview**: results per feature across the open cycle, the trend, and tests whose result changed between runs.
+- **Triage**: failed tests grouped by cause, with the reason and a screenshot.
+- **All tests**: every test with its steps, durations, logs, and screenshots. Searchable by code, title, or tag, and filterable by status and feature.
 - **Environment**: the tested URL, browser, viewport, timeout, tags, and the Node.js, Cucumber, and Playwright versions.
 
-The **Export PDF** button saves the report as a PDF. To rebuild the report from the last run without running the tests again, use `npm run report`.
+**Export summary PDF** saves a short summary for people who do not need the step details. The ID button switches the report to Indonesian. To rebuild the report from the last run without running the tests again, use `npm run report`.
+
+### How failures are grouped
+
+| Group             | When a failure lands here                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| Possible defect   | The page shows something other than the expected value. Check it by hand before reporting. |
+| Unverified        | An element was not found or a wait timed out. Often a selector or flow problem.            |
+| Known defect      | The test is listed in `tools/report/known-defects.json`.                                   |
+| Environment issue | Network failure, server error, or a closed browser.                                        |
+
+A possible defect also gets a severity (Critical, High, Medium, Low) and a priority (P0 to P2). Moving a cause to another group in the runner UI saves a rule to `tools/report/triage-rules.json`, so the next run groups it the same way.
+
+To mark a defect as known, add the test code to `tools/report/known-defects.json`. `match` is optional: with it, only failures whose message contains that text count as known.
+
+```json
+{
+  "FORM-01": {
+    "defect": "DEMO-1",
+    "note": "The popup shows the wrong Gender",
+    "match": "Gender value"
+  }
+}
+```
+
+If that test passes later, the report marks it for a retest so the entry can be removed.
 
 ## Why I built a custom terminal output and report
 
-Cucumber's default output and report are hard to read, especially when a test fails, so I built my own. All images below come from one run: five Student Registration Form test cases, with FORM-01 failing on purpose (the expected Gender in the test data changed to "Female").
+Cucumber's default output and report are hard to read, especially when a test fails, so I built my own. All images below use the same example: five Student Registration Form test cases, with FORM-01 failing on purpose (the expected Gender in the test data changed to "Female").
 
 ### Terminal: default vs custom
 
@@ -272,7 +328,7 @@ Cucumber's default output and report are hard to read, especially when a test fa
     </td>
     <td valign="top">
       <ul>
-        <li>One line per test case, with PASSED or FAILED written out, its TC number, and duration.</li>
+        <li>One line per test case, with PASSED or FAILED written out, its test code, and duration.</li>
         <li>A failed test case shows the failed step, a short reason, and the expected value next to the actual one.</li>
         <li>Three clickable locations, then a summary and a list of tests to check.</li>
       </ul>
@@ -289,7 +345,7 @@ Cucumber's default output and report are hard to read, especially when a test fa
   </tr>
   <tr>
     <td><img src="docs/images/report-default.png" alt="Default Cucumber HTML report" width="100%"></td>
-    <td><img src="docs/images/report-custom-overview.png" alt="Custom HTML report, Overview tab" width="100%"></td>
+    <td><img src="docs/images/report-custom-overview.png" alt="Custom HTML report, with the pass rate and the failure cause at the top" width="100%"></td>
   </tr>
   <tr>
     <td valign="top">
@@ -301,17 +357,17 @@ Cucumber's default output and report are hard to read, especially when a test fa
     </td>
     <td valign="top">
       <ul>
-        <li>The first page shows the pass rate, the count per status, and the tests to check.</li>
-        <li>Every error in one list, and an Export PDF button.</li>
+        <li>The first screen shows the pass rate, the count per status, and the main causes.</li>
+        <li>Failed tests are grouped by cause, and a summary can be exported to PDF.</li>
         <li>A PM or client can read it without opening the code.</li>
       </ul>
     </td>
   </tr>
 </table>
 
-The custom report also has a gallery of the screenshots from every check, including failures. The default report has nothing like it.
+Opening a test shows why it failed, the screen at that moment, and every step.
 
-<img src="docs/images/report-custom-screenshots.png" alt="Custom HTML report, screenshot gallery" width="100%">
+<img src="docs/images/report-custom-detail.png" alt="FORM-01 in the custom report: expected and actual value, screenshot, and steps" width="100%">
 
 ## Finding the cause of a failed test
 
@@ -335,7 +391,7 @@ The reason on the first line usually tells you where to look:
 | `This step has no step definition`                      | A new step in the `.feature` file with no match in the steps file.                                             |
 | `Page could not be opened (...)`                        | The internet connection, or demoqa itself being down.                                                          |
 
-The full stack trace is still in the HTML report (Errors & Warnings tab), with paths relative to the project folder, so it matches the files in the repo.
+The full stack trace is still in the HTML report (open the test under All tests), with paths relative to the project folder, so it matches the files in the repo.
 
 ## Architecture and folder structure
 
@@ -365,19 +421,23 @@ src/
   core/
     UIAction.ts             every browser action: click, fill, select, upload, drag, wait
     UIAssert.ts             every check, retried until it passes or times out
+    text-warnings.ts        records small text differences found by looseText
   config/
     env.ts                  settings from .env
     validation.ts           demoqa's validation red
   utils/
     browser.ts              BrowserManager: opens and closes a browser per scenario
+    keep-awake.ts           keeps the Mac awake while tests run
 support/
   hooks.ts                  Before/After per scenario: browser, screenshots, video
   world.ts                  TestWorld: the page and state of one scenario
 test-data/                  test data per page as JSON, plus a photo for upload
-reports/                    run results, HTML report, screenshots, and video
+reports/                    one report folder per run, by date (ignored by git)
+history/                    results of past runs and cycles (ignored by git)
 tools/
-  report/                   terminal output, HTML report, VS Code error markers
-  ui/                       runner UI and the ui/suite commands
+  report/                   terminal output, HTML report, history, triage, PDF and ZIP
+  ui/                       runner UI and the ui, suite, and cycle commands
+  lint/                     architecture rules check
   vscode/                   installs the VS Code tasks and extension
   vscode-extension/         the Testing panel extension
 docs/                       project overview page and README images
@@ -389,6 +449,8 @@ All files for one page live in one folder. Its test data lives in `test-data/` u
 Feature files only hold steps in plain language. Input values and expected results are in JSON, and the checks are the `verify...` methods in the page object. To add or change data, edit the JSON file.
 
 ### Rules for writing tests
+
+`npm run lint:arch` checks the first three rules and the ban on fixed waits. It also runs in `npm run check`.
 
 - Step definitions only call page object methods. No selectors, checks, or browser handling in step files.
 - Every selector lives in the `.locators.ts` file of its page.
@@ -415,14 +477,16 @@ Feature files only hold steps in plain language. Input values and expected resul
 
 `UIAssert` retries a check every 100 ms until it passes or 5 seconds run out. If it still fails, the message says what should have held and what the last attempt saw, and the terminal turns that into a plain-language reason.
 
-| Group        | Methods                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| Visibility   | `visible`, `hidden`                                                                                   |
-| DOM presence | `attached`, `detached`, `count`                                                                       |
-| Content      | `text`, `texts`, `containsText`, `notContainsText`, `value`, `attribute`, `className`, `notClassName` |
-| Appearance   | `css`, `size`                                                                                         |
-| State        | `enabled`, `disabled`, `checked`, `unchecked`                                                         |
-| Navigation   | `urlContains`                                                                                         |
+| Group        | Methods                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Visibility   | `visible`, `hidden`                                                                                                |
+| DOM presence | `attached`, `detached`, `count`                                                                                    |
+| Content      | `text`, `looseText`, `texts`, `containsText`, `notContainsText`, `value`, `attribute`, `className`, `notClassName` |
+| Appearance   | `css`, `size`                                                                                                      |
+| State        | `enabled`, `disabled`, `checked`, `unchecked`                                                                      |
+| Navigation   | `urlContains`                                                                                                      |
+
+`looseText` accepts a difference in case, spacing, or punctuation. The test passes and the report shows a text warning with both versions.
 
 ## Settings
 
@@ -438,6 +502,8 @@ Settings are read from a `.env` file. Every setting has a default, so tests run 
 | `REPORT_OPEN`         | `true`               | `false` to stop the report from opening automatically                                                |
 | `IGNORE_HTTPS_ERRORS` | `false`              | `true` for sites with an invalid HTTPS certificate                                                   |
 | `RECORD_VIDEO`        | `false`              | `true` to record a video of every scenario to `reports/videos/`                                      |
+
+Two more variables only make sense for one run, so they are not in `.env.example`: `CYCLE` adds the run to the open [cycle](#regression-cycles) with that name, and `AUTO_PRUNE=0` keeps old report folders.
 
 ## VS Code (optional)
 
