@@ -1,5 +1,6 @@
 import type { APIRequestContext } from 'playwright';
 
+import { type ApiCall, readableBody, recordApiCall } from './api-calls.ts';
 import { maskText } from './mask-secrets.ts';
 
 export interface APIReply {
@@ -63,6 +64,15 @@ export class APIAction {
   ): Promise<APIReply> {
     const url = params ? `${path}?${new URLSearchParams(params)}` : path;
     const endpoint = `${method} ${url}`;
+    const started = performance.now();
+    const record = (outcome: Pick<ApiCall, 'status' | 'response' | 'error'>) =>
+      recordApiCall(request, {
+        endpoint: maskText(endpoint),
+        withToken: Boolean(token),
+        request: readableBody(body),
+        durationMs: Math.round(performance.now() - started),
+        ...outcome,
+      });
 
     try {
       const response = await request.fetch(url, {
@@ -71,14 +81,21 @@ export class APIAction {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       const text = await response.text();
-      return {
+      const reply = {
         endpoint,
         status: response.status(),
         body: parseJson(text),
         text,
       };
+      record({
+        status: reply.status,
+        response: readableBody(reply.body, text),
+      });
+      return reply;
     } catch (error) {
-      throw new Error(`${noResponse(error)} | endpoint: ${endpoint}`);
+      const reason = noResponse(error);
+      record({ error: reason });
+      throw new Error(`${reason} | endpoint: ${endpoint}`);
     }
   }
 }

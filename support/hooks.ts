@@ -107,6 +107,10 @@ Before(
   },
 );
 
+AfterStep({ tags: '@api' }, function (this: TestWorld) {
+  this.attachApiCalls();
+});
+
 After(
   { name: 'Delete API users', tags: '@api' },
   async function (this: TestWorld) {
@@ -115,6 +119,7 @@ After(
         testData.bookStoreApi().token.success,
       );
     } finally {
+      this.attachApiCalls();
       await this.request?.dispose();
     }
   },

@@ -9,6 +9,7 @@ import { reasons } from '../../tools/report/failure-message.ts';
 import { autoGroup, describeCause } from '../../tools/report/triage.ts';
 import { APIAction, type APIReply } from './APIAction.ts';
 import { APIAssert } from './APIAssert.ts';
+import { takeApiCalls } from './api-calls.ts';
 
 const SECRET = 'eyJhbGciOi.eyJ1c2VyIjoi.c2lnbmF0dXJl';
 const PASSWORD = 'Secret1!pass';
@@ -147,6 +148,49 @@ test('a request without a response is an environment issue and never prints the 
     assert.equal(autoGroup(reasons(message)[0], message), 'environment');
     assert.doesNotMatch(message, /eyJ|Secret1/);
   }
+});
+
+test('every request is recorded for the report without tokens or passwords', async () => {
+  takeApiCalls(api);
+  await APIAction.post(api, '/user', {
+    token: SECRET,
+    body: { userName: 'qa', password: PASSWORD, token: null },
+  });
+  await APIAction.delete(api, '/empty');
+  await APIAction.get(api, '/gateway');
+  await failure(APIAction.post(api, '/drop', { token: SECRET }));
+
+  const calls = takeApiCalls(api);
+  assert.deepEqual(
+    calls.map(({ endpoint, status, withToken }) => [
+      endpoint,
+      status,
+      withToken,
+    ]),
+    [
+      ['POST /user', 201, true],
+      ['DELETE /empty', 204, false],
+      ['GET /gateway', 502, false],
+      ['POST /drop', undefined, true],
+    ],
+  );
+  assert.deepEqual(JSON.parse(calls[0].request!), {
+    userName: 'qa',
+    password: '***',
+    token: null,
+  });
+  assert.deepEqual(JSON.parse(calls[0].response!), {
+    method: 'POST',
+    url: '/user',
+    auth: 'Bearer ***',
+    sent: { userName: 'qa', password: '***', token: null },
+  });
+  assert.equal(calls[1].request, undefined);
+  assert.equal(calls[1].response, undefined);
+  assert.match(calls[2].response!, /Bad Gateway/);
+  assert.match(calls[3].error!, /^Request failed before a response arrived/);
+  assert.doesNotMatch(JSON.stringify(calls), /eyJ|Secret1/);
+  assert.deepEqual(takeApiCalls(api), []);
 });
 
 test('a wrong field shows the field, both values, the endpoint, and the response', async () => {

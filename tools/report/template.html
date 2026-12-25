@@ -953,6 +953,24 @@
       .steps details {
         grid-column: 2 / -1;
       }
+      .api-call > summary {
+        flex-wrap: wrap;
+        gap: 0 0.6rem;
+      }
+      .api-call summary code::before {
+        content: '▸ ';
+        color: var(--muted);
+      }
+      .api-call[open] summary code::before {
+        content: '▾ ';
+      }
+      .api-call code {
+        overflow-wrap: anywhere;
+      }
+      .api-call h4 {
+        margin: 0.5rem 0 0;
+        font-size: 0.875rem;
+      }
       details > summary {
         font-weight: 600;
         min-height: 44px;
@@ -1853,6 +1871,9 @@
             causeTip: 'Open the cause and every test that shares it',
             steps: 'Steps',
             technical: 'Technical details',
+            apiRequest: 'Request',
+            apiResponse: 'Response',
+            apiNoBody: 'No body',
             screenshots: 'All screenshots ({n})',
             logs: 'Log ({n})',
             warnings: 'Warnings',
@@ -2068,6 +2089,9 @@
             causeTip: 'Buka sebab ini dan semua test yang sama sebabnya',
             steps: 'Step',
             technical: 'Detail teknis',
+            apiRequest: 'Request',
+            apiResponse: 'Response',
+            apiNoBody: 'Tanpa isi',
             screenshots: 'Semua screenshot ({n})',
             logs: 'Log ({n})',
             warnings: 'Peringatan',
@@ -2645,6 +2669,22 @@
             ? `${step.keyword} ${t('hook')}: ${step.name}`
             : `${step.keyword} ${step.name}`.trim();
         }
+        function apiCalls(step) {
+          return (step.apiCalls ?? [])
+            .map((call) => {
+              const outcome = call.status ? `HTTP ${call.status}` : call.error;
+              const request = [
+                call.withToken ? 'Authorization: Bearer ***' : '',
+                call.request ?? '',
+              ]
+                .filter(Boolean)
+                .join('\n\n');
+              const part = (label, text) =>
+                `<h4>${esc(label)}</h4>${text ? `<pre class="trace">${esc(text)}</pre>` : `<p class="hint">${esc(t('apiNoBody'))}</p>`}`;
+              return `<details class="api-call"${FAILED.includes(step.status) ? ' open' : ''}><summary><code>${esc(call.endpoint)}</code><span class="muted">${esc(outcome)} · ${num(call.durationMs)} ms</span></summary>${part(t('apiRequest'), request)}${call.status ? part(t('apiResponse'), call.response) : ''}</details>`;
+            })
+            .join('');
+        }
         function caseDetail(item) {
           const failed = FAILED.includes(item.status);
           const causeKey = triage.byKey[item.key];
@@ -2661,7 +2701,10 @@
           );
           const steps = item.steps.filter(
             (step) =>
-              step.kind === 'STEP' || step.message || step.screenshots.length,
+              step.kind === 'STEP' ||
+              step.message ||
+              step.screenshots.length ||
+              step.apiCalls,
           );
           const textWarnings = hasWarning(item) ? item.warnings : [];
           return `<p><span class="pill" data-status="${esc(badgeStatus(item))}">${esc(statusText(badgeStatus(item)))}</span> <span class="code">${esc(item.code)}</span></p>
@@ -2677,7 +2720,7 @@
             <ol class="steps">${steps
               .map(
                 (step) =>
-                  `<li><span class="pill" data-status="${esc(step.status)}">${esc(statusText(step.status))}</span><span class="step-name">${esc(stepLabel(step))}</span><span class="step-time">${esc(duration(step.durationMs))}</span>${step.message ? `<details${failed ? ' open' : ''}><summary>${esc(t('technical'))}</summary><pre class="trace">${esc(step.message)}${step.stackTrace ? `\n\n${esc(step.stackTrace)}` : ''}</pre></details>` : ''}</li>`,
+                  `<li><span class="pill" data-status="${esc(step.status)}">${esc(statusText(step.status))}</span><span class="step-name">${esc(stepLabel(step))}</span><span class="step-time">${esc(duration(step.durationMs))}</span>${step.message ? `<details${failed ? ' open' : ''}><summary>${esc(t('technical'))}</summary><pre class="trace">${esc(step.message)}${step.stackTrace ? `\n\n${esc(step.stackTrace)}` : ''}</pre></details>` : ''}${apiCalls(step)}</li>`,
               )
               .join('')}</ol>
             ${shots.length ? `<details><summary>${esc(t('screenshots', { n: shots.length }))}</summary><div class="shot-grid">${shots.map((shot) => shotFigure(shot.file, `${stepLabel(shot.step)} · ${shot.name}`)).join('')}</div></details>` : ''}

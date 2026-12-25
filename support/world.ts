@@ -14,8 +14,10 @@ import type { DroppableTab } from '../features/droppable/droppable.locators.ts';
 import type { UserField } from '../features/web-tables/web-tables.locators.ts';
 import { env } from '../src/config/env.ts';
 import type { APIReply } from '../src/core/APIAction.ts';
+import { takeApiCalls } from '../src/core/api-calls.ts';
 import type { RequiredField, User } from '../test-data/test-data.ts';
 import {
+  API_CALL_MEDIA_TYPE,
   FAILURE_SCREENSHOT,
   SHOT_MEDIA_TYPE,
 } from '../tools/report/payload.ts';
@@ -77,6 +79,12 @@ export class TestWorld extends World {
       fileName: name,
     });
     this.screenshotsInStep++;
+  }
+
+  attachApiCalls(): void {
+    for (const call of this.request ? takeApiCalls(this.request) : []) {
+      this.attach(JSON.stringify(call), API_CALL_MEDIA_TYPE);
+    }
   }
 
   async failureScreenshot(): Promise<void> {

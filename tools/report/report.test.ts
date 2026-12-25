@@ -13,7 +13,7 @@ import { test } from 'node:test';
 import { cleanReports, listReports } from './clean.ts';
 import { syntheticRun } from './fixture.ts';
 import { chooseReportDir, featureFolders, reportName } from './folder.ts';
-import { buildPayload, summarize } from './payload.ts';
+import { API_CALL_MEDIA_TYPE, buildPayload, summarize } from './payload.ts';
 import { latestReport, runnerTokens, writeReport } from './writer.ts';
 
 test('report folder name: one feature, several joined with +, and all-features', () => {
@@ -125,6 +125,40 @@ test('a 3000-test payload is grouped into few causes and carries no images', () 
     const { sources: _sources, ...data } = payload;
     assert.ok(JSON.stringify(data).length < 40 * 1024 * 1024);
     assert.equal(payload.summary.totalSteps, undefined);
+  } finally {
+    process.chdir(cwd);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an API call is listed under the step that sent it, not in the log', () => {
+  const root = mkdtempSync(join(tmpdir(), 'demoqa-report-'));
+  const cwd = process.cwd();
+  const call = {
+    endpoint: 'GET /BookStore/v1/Books',
+    withToken: false,
+    status: 200,
+    response: '{}',
+    durationMs: 12,
+  };
+  try {
+    process.chdir(root);
+    const envelopes = syntheticRun(root, { total: 1, failRate: 0 });
+    const end = envelopes.findIndex((item) => item.testStepFinished);
+    const { testCaseStartedId, testStepId } = envelopes[end].testStepFinished!;
+    envelopes.splice(end, 0, {
+      attachment: {
+        testCaseStartedId,
+        testStepId,
+        mediaType: API_CALL_MEDIA_TYPE,
+        contentEncoding: 'IDENTITY',
+        body: JSON.stringify(call),
+      },
+    });
+    const { steps } = buildPayload(envelopes, {}, '', []).testCases[0];
+    assert.deepEqual(steps[0].apiCalls, [call]);
+    assert.deepEqual(steps[0].logs, []);
+    assert.equal(steps[1].apiCalls, undefined);
   } finally {
     process.chdir(cwd);
     rmSync(root, { recursive: true, force: true });
