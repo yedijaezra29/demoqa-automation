@@ -1,5 +1,6 @@
 import { sep } from 'node:path';
 
+import type { ApiCall } from '../../src/core/api-calls.ts';
 import type { TextWarning } from '../../src/core/text-warnings.ts';
 import { caseIdentity, type Attempt, type CycleSummary } from './history.ts';
 import {
@@ -71,6 +72,8 @@ export const SHOT_MEDIA_TYPE = 'text/x.demoqa-shot';
 
 export const TEXT_WARNING_MEDIA_TYPE = 'application/x.demoqa-text-warning+json';
 
+export const API_CALL_MEDIA_TYPE = 'application/x.demoqa-api-call+json';
+
 export interface ReportStep {
   index: number;
   kind: 'HOOK' | 'STEP';
@@ -85,6 +88,7 @@ export interface ReportStep {
   stackTrace: string;
   logs: LogLine[];
   screenshots: Screenshot[];
+  apiCalls?: ApiCall[];
 }
 
 export interface ReportCase {
@@ -475,11 +479,16 @@ function describeCase(
     const error = describeError(result);
     const logs: LogLine[] = [];
     const screenshots: Screenshot[] = [];
+    const apiCalls: ApiCall[] = [];
 
     stepRun?.attachments.forEach((attachment) => {
       if (attachment.mediaType === TEXT_WARNING_MEDIA_TYPE) {
         const warning = parseTextWarning(attachmentText(attachment));
         if (warning) warnings.push(warning);
+        return;
+      }
+      if (attachment.mediaType === API_CALL_MEDIA_TYPE) {
+        apiCalls.push(JSON.parse(attachmentText(attachment)) as ApiCall);
         return;
       }
       const time = toMillis(attachment.timestamp) || stepRun.start;
@@ -516,6 +525,7 @@ function describeCase(
       stackTrace: error.stackTrace,
       logs,
       screenshots,
+      apiCalls: apiCalls.length ? apiCalls : undefined,
     };
 
     if (testStep.hookId) {

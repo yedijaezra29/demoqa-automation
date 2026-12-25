@@ -282,7 +282,7 @@ The top of the page shows the pass rate, the number of failed tests, and the cau
 
 - **Regression overview**: results per feature across the open cycle, the trend, and tests whose result changed between runs.
 - **Triage**: failed tests grouped by cause, with the reason and a screenshot.
-- **All tests**: every test with its steps, durations, logs, and screenshots. Searchable by code, title, or tag, and filterable by status and feature.
+- **All tests**: every test with its steps, durations, logs, and screenshots. API steps also list each request and response. Searchable by code, title, or tag, and filterable by status and feature.
 - **Environment**: the tested URL, browser, viewport, timeout, tags, and the Node.js, Cucumber, and Playwright versions.
 
 **Export summary PDF** saves a short summary for people who do not need the step details. The ID button switches the report to Indonesian. To rebuild the report from the last run without running the tests again, use `npm run report`.
@@ -438,7 +438,8 @@ src/
     UIAssert.ts             every check, retried until it passes or times out
     APIAction.ts            every API request: get, post, put, delete
     APIAssert.ts            every check on an API response
-    mask-secrets.ts         hides passwords and tokens in failure messages
+    api-calls.ts            keeps each request and response for the report
+    mask-secrets.ts         hides passwords and tokens in failure messages and the report
     text-warnings.ts        records small text differences found by looseText
   config/
     env.ts                  settings from .env
@@ -520,7 +521,7 @@ Feature files only hold steps in plain language. Input values and expected resul
 | `body`        | The whole response                                                           |
 | `emptyBody`   | The response has no content                                                  |
 
-A failed API check shows the reason, the expected and actual value, the endpoint, the status code, and the response. Passwords and tokens are shown as `***`.
+A failed API check shows the reason, the expected and actual value, the endpoint, the status code, and the response. The report also keeps every request and response under the step that sent it, for passed tests too. Passwords and tokens are shown as `***` in both.
 
 ### Where the Book Store API differs from its documentation
 
