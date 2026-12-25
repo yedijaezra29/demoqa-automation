@@ -477,7 +477,7 @@ describe('runner page', { concurrency: 2 }, () => {
         for (const target of ['catalog', 'selection', 'execution']) {
           await page.locator(`nav a[href="#${target}"]`).focus();
           await page.keyboard.press('Enter');
-          assert.equal(new URL(page.url()).hash, `#${target}`);
+          await page.waitForURL((url) => url.hash === `#${target}`);
           await page
             .locator(`nav a[href="#${target}"][aria-current="location"]`)
             .waitFor();

@@ -3347,7 +3347,7 @@
                         line !== cause.element &&
                         !name.includes(line) &&
                         !line.startsWith(cause.title) &&
-                        !(cause.element && line.startsWith('Element: ')),
+                        !(cause.element && /^(Element|Endpoint): /.test(line)),
                     ),
                 ),
               ].slice(0, 5);

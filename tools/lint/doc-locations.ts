@@ -40,11 +40,11 @@ const LOCATIONS: Location[] = [
   { shown: /1\) Scenario:/, file: FEATURE, anchor: SCENARIO },
   { shown: /^\s*Scenario:/, file: FEATURE, anchor: POPUP_SENTENCE },
   { shown: /^\s*features\//, file: FEATURE, anchor: SCENARIO },
-  { shown: /Before/, file: HOOKS, anchor: "Before({ name: 'Open browser' }" },
+  { shown: /Before/, file: HOOKS, anchor: "Before(\n  { name: 'Open browser'" },
   {
     shown: /After/,
     file: HOOKS,
-    anchor: "After(\n  { name: 'Close browser' }",
+    anchor: "After(\n  { name: 'Close browser'",
   },
   {
     shown: /Given the user opens/,

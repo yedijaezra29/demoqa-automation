@@ -76,6 +76,10 @@ const UI_ASSERT_END =
   / \| attempts: \d+, elapsed: \d+ms, timeout: \d+ms(?: \| locator: [^\n]*)?(?=\n|$)/g;
 const UI_ASSERT = /^(.*?) \| last attempt: ([\s\S]*)$/;
 
+// Format from src/core/APIAction.ts and APIAssert.ts: "<reason> | endpoint: <method path> | status: ...".
+const API_FAILURE =
+  /^((?:Request|Response) .+?) \| endpoint: (\S+ \S+)(?: \| status: (.+?)(?: \| field: (.+?))? \| expected: (.*) \| received: (.*?) \| response: (.*))?$/;
+
 const MAX_VALUE_LENGTH = 160;
 const MAX_REASON_LENGTH = 300;
 
@@ -93,6 +97,7 @@ export function reasons(message: string | undefined): string[] {
     .trim();
 
   const specialized =
+    apiReasons(head) ??
     expectReasons(head, body) ??
     assertReasons(head, body) ??
     timeoutReasons(head, body);
@@ -113,6 +118,27 @@ export function reasons(message: string | undefined): string[] {
       return checks.length ? checks : claims(lines[0]);
     });
   return summaries.length ? summaries : ['Failed without an error message'];
+}
+
+function apiReasons(head: string): string[] | undefined {
+  const match = API_FAILURE.exec(head);
+  if (!match) return undefined;
+  const [, reason, endpoint, status, field, expected, received, response] =
+    match;
+  const lines: [string, string | undefined][] = [
+    ['Expected', expected],
+    ['Actual', received],
+    ['Field', field],
+    ['Endpoint', endpoint],
+    ['Status', status],
+    ['Response', response === received ? undefined : response],
+  ];
+  return [
+    reason,
+    ...lines.flatMap(([label, value]) =>
+      value === undefined ? [] : [`${label}: ${shorten(value)}`],
+    ),
+  ];
 }
 
 function uiAssertReasons(message: string): string[] | undefined {

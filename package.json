@@ -16,6 +16,7 @@
     "test:droppable": "node --import tsx tools/report/cli.ts run test:raw --tags @droppable",
     "test:resizable": "node --import tsx tools/report/cli.ts run test:raw --tags @resizable",
     "test:practice-form": "node --import tsx tools/report/cli.ts run test:raw --tags @practice-form",
+    "test:api": "node --import tsx tools/report/cli.ts run test:raw --tags @api",
     "test:headed": "cross-env HEADLESS=false node --import tsx tools/report/cli.ts run test:raw",
     "report": "node --import tsx tools/report/cli.ts generate",
     "report:open": "node --import tsx tools/report/cli.ts open",

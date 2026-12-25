@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>demoqa Automation · yedijaezra</title>
-<meta name="description" content="28 automated test scenarios for demoqa.com with Playwright, TypeScript, and Cucumber, plus a custom terminal output and HTML report.">
+<meta name="description" content="40 automated UI and API test scenarios for demoqa.com with Playwright, TypeScript, and Cucumber, plus a custom terminal output and HTML report.">
 <script>
   (function () {
     var saved = null;
@@ -378,15 +378,15 @@
     <div class="hero-grid">
       <div>
         <h1>When a test fails, you see <em>why and where</em> right away.</h1>
-        <p class="lede">I wrote automated tests for four pages of <a href="https://demoqa.com">demoqa.com</a> with Playwright, TypeScript, and Cucumber, using the Page Object Model. I also built the terminal output and the HTML report myself, because Cucumber's defaults are hardest to read exactly when something fails.</p>
+        <p class="lede">I wrote automated tests for four pages of <a href="https://demoqa.com">demoqa.com</a> and its Book Store API with Playwright, TypeScript, and Cucumber, using the Page Object Model. I also built the terminal output and the HTML report myself, because Cucumber's defaults are hardest to read exactly when something fails.</p>
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/yedijaezra29/demoqa-automation">View the repo on GitHub</a>
           <a class="btn btn-secondary" href="#terminal">Compare terminal output</a>
         </div>
       </div>
       <p class="summary" aria-label="Project summary">
-        <span>Coverage: <b>28</b> scenarios on <b>4</b> pages.</span>
-        <span><span class="ok">11 positive</span>, <span class="ng">17 negative</span></span>
+        <span>Coverage: <b>40</b> scenarios on <b>4</b> pages and <b>1</b> API.</span>
+        <span><span class="ok">17 positive</span>, <span class="ng">23 negative</span></span>
         <span class="dim">Playwright 1.63 · Cucumber 12.9</span>
         <span class="dim">TypeScript · Node.js 20.12+</span>
         <span class="dim">Single-file HTML report, PDF export</span>
@@ -407,7 +407,7 @@
 Failures:
 
 1) Scenario: Fill in every field and submit # <span class="d">features/practice-form/practice-form.feature:8</span>
-   <span class="g">✔ Before</span><span class="g"> (Open browser)</span> # <span class="d">support/hooks.ts:37</span>
+   <span class="g">✔ Before</span><span class="g"> (Open browser)</span> # <span class="d">support/hooks.ts:40</span>
    <span class="g">✔ Given the user opens the Student Registration Form page</span> # <span class="d">features/practice-form/practice-form.steps.ts:10</span>
    <span class="g">✔ When the user fills in every field with the student data</span> # <span class="d">features/practice-form/practice-form.steps.ts:17</span>
        Attachment (text/x.cucumber.log+plain)
@@ -419,7 +419,7 @@ Failures:
        <span class="r">    at async UIAssert.text (~/demoqa-automation/src/core/UIAssert.ts:153:5)</span>
        <span class="r">    at async PracticeFormPage.verifyConfirmation (~/demoqa-automation/features/practice-form/practice-form.page.ts:98:7)</span>
        <span class="r">    at async TestWorld.&lt;anonymous&gt; (~/demoqa-automation/features/practice-form/practice-form.steps.ts:78:5)</span>
-   <span class="g">✔ After</span><span class="g"> (Close browser)</span> # <span class="d">support/hooks.ts:65</span>
+   <span class="g">✔ After</span><span class="g"> (Close browser)</span> # <span class="d">support/hooks.ts:71</span>
 
 5 scenarios (<span class="r">1 failed</span>, <span class="g">4 passed</span>)
 20 steps (<span class="r">1 failed</span>, <span class="g">19 passed</span>)
@@ -545,8 +545,8 @@ Check these:
   <section id="coverage" aria-labelledby="t-coverage">
     <div class="wrap">
       <p class="step"><b>[4/6]</b> Coverage</p>
-      <h2 id="t-coverage">28 scenarios, most of them feeding the app bad input</h2>
-      <p class="intro">11 positive scenarios check that each feature works as intended. 17 negative scenarios check that the app rejects wrong input or actions. Every scenario has its own test code and can be run by tag.</p>
+      <h2 id="t-coverage">40 scenarios, most of them feeding the app bad input</h2>
+      <p class="intro">17 positive scenarios check that each feature works as intended. 23 negative scenarios check that the app rejects wrong input or actions. Every scenario has its own test code and can be run by tag.</p>
 
       <ul class="cover">
         <li>
@@ -593,6 +593,17 @@ Check these:
             <div><dt class="ng">2 negative</dt><dd>A box dropped outside the target, and the Not Acceptable box rejected on the Accept tab.</dd></div>
           </dl>
         </li>
+        <li>
+          <div>
+            <h3>Book Store API</h3>
+            <p class="tc"><a href="https://demoqa.com/swagger/">demoqa.com/swagger</a> · API-01 to 12</p>
+            <div class="bar" role="img" aria-label="6 positive, 6 negative"><span style="flex:6"></span><span style="flex:6"></span></div>
+          </div>
+          <dl>
+            <div><dt class="ok">6 positive</dt><dd>Lists the books, creates a user, gets a token, adds and removes books, and deletes a user. No browser is opened, and each scenario deletes the user it created, also when it fails.</dd></div>
+            <div><dt class="ng">6 negative</dt><dd>A weak password, creating the same user twice, a wrong password, a request without a token, an unknown ISBN, and the same book added twice.</dd></div>
+          </dl>
+        </li>
       </ul>
     </div>
   </section>
@@ -601,7 +612,7 @@ Check these:
     <div class="wrap">
       <p class="step"><b>[5/6]</b> Structure</p>
       <h2 id="t-structure">Every layer only talks to the one below it</h2>
-      <p class="intro">Feature files only hold steps in plain language. Page objects never call Playwright directly: every action goes through <code>UIAction</code> and every check through <code>UIAssert</code>, so waiting and failure messages work the same way on every page.</p>
+      <p class="intro">Feature files only hold steps in plain language. Page objects never call Playwright directly: every action goes through <code>UIAction</code> and every check through <code>UIAssert</code>, so waiting and failure messages work the same way on every page. The API tests follow the same split with <code>APIAction</code> and <code>APIAssert</code>.</p>
 
       <div class="structure">
 <pre class="tree" aria-label="Project folder structure">features/
@@ -613,17 +624,21 @@ Check these:
   droppable/                <span class="d">same layout</span>
   resizable/                <span class="d">same layout</span>
   practice-form/            <span class="d">same layout</span>
+  book-store-api/
+    book-store-api.api.ts   <span class="d">API requests, checks, user cleanup</span>
 components/                 <span class="d">UI modules shared across pages</span>
 src/
   core/
     UIAction.ts             <span class="d">every browser action</span>
     UIAssert.ts             <span class="d">every check, retried until it passes</span>
+    APIAction.ts            <span class="d">every API request</span>
+    APIAssert.ts            <span class="d">every check on an API response</span>
   config/env.ts             <span class="d">settings from .env</span>
-  utils/browser.ts          <span class="d">BrowserManager, one browser per scenario</span>
+  utils/browser.ts          <span class="d">one browser per UI scenario</span>
 support/
   hooks.ts                  <span class="d">scenario lifecycle, screenshots, video</span>
   world.ts                  <span class="d">TestWorld, state for one scenario</span>
-test-data/                  <span class="d">test data per page, as JSON</span>
+test-data/                  <span class="d">test data per page or API, as JSON</span>
 tools/                      <span class="d">terminal output, HTML report, history, runner UI, VS Code extension</span></pre>
 
         <ol class="layers">
