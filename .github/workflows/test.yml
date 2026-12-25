@@ -22,7 +22,7 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      - name: Typecheck, format, architecture, and unit tests
+      - name: Typecheck, format, architecture, doc locations, and unit tests
         run: npm run check
 
       - name: Runner UI in Chromium

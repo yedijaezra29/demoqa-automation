@@ -175,11 +175,13 @@ Add `-- --id` to `report:summary` or `report:zip` for Indonesian. On macOS, repo
 
 | Command                   | What it does                                                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `npm run check`           | TypeScript, format, architecture rules, and unit tests                                                             |
+| `npm run check`           | TypeScript, format, architecture rules, line numbers in the docs, and unit tests                                   |
 | `npm run typecheck`       | TypeScript type check only                                                                                         |
 | `npm run format`          | Format every file                                                                                                  |
 | `npm run format:check`    | Check formatting without changing files                                                                            |
 | `npm run lint:arch`       | Check the [rules for writing tests](#rules-for-writing-tests): no fixed waits, no selectors outside locators files |
+| `npm run lint:docs`       | Check that the line numbers and code snippets in this README and the overview page match the source                |
+| `npm run docs:sync`       | Update those line numbers and snippets after a code change                                                         |
 | `npm run test:unit`       | Unit tests for the report, history, runner, and VS Code extension                                                  |
 | `npm run test:ui:browser` | Click through the runner UI in headless Chrome, both themes, 13 widths from 320 to 1920 px                         |
 
@@ -437,7 +439,7 @@ history/                    results of past runs and cycles (ignored by git)
 tools/
   report/                   terminal output, HTML report, history, triage, PDF and ZIP
   ui/                       runner UI and the ui, suite, and cycle commands
-  lint/                     architecture rules check
+  lint/                     architecture rules and doc line numbers checks
   vscode/                   installs the VS Code tasks and extension
   vscode-extension/         the Testing panel extension
 docs/                       project overview page and README images
