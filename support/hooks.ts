@@ -12,8 +12,10 @@ import {
   setDefaultTimeout,
 } from '@cucumber/cucumber';
 
+import { BookStoreApi } from '../features/book-store-api/book-store-api.api.ts';
 import { env } from '../src/config/env.ts';
 import { takeTextWarnings } from '../src/core/text-warnings.ts';
+import { openApiClient } from '../src/utils/api-client.ts';
 import { BrowserManager } from '../src/utils/browser.ts';
 import { keepAwake } from '../src/utils/keep-awake.ts';
 import { TEXT_WARNING_MEDIA_TYPE } from '../tools/report/payload.ts';
@@ -21,6 +23,7 @@ import {
   recordBrowserVersion,
   writeRunInfo,
 } from '../tools/report/run-info.ts';
+import { testData } from '../test-data/test-data.ts';
 import { clearShots, type TestWorld } from './world.ts';
 
 const OUTCOME_STEP = 'Outcome';
@@ -34,12 +37,15 @@ BeforeAll(function () {
   clearShots();
 });
 
-Before({ name: 'Open browser' }, async function (this: TestWorld) {
-  const manager = new BrowserManager();
-  browserManagers.set(this, manager);
-  this.page = await manager.start();
-  recordBrowserVersion(manager.browserVersion());
-});
+Before(
+  { name: 'Open browser', tags: 'not @api' },
+  async function (this: TestWorld) {
+    const manager = new BrowserManager();
+    browserManagers.set(this, manager);
+    this.page = await manager.start();
+    recordBrowserVersion(manager.browserVersion());
+  },
+);
 
 BeforeStep(function (this: TestWorld, { pickleStep }) {
   this.screenshotsInStep = 0;
@@ -63,7 +69,7 @@ AfterStep(async function (this: TestWorld, { pickleStep, result }) {
 });
 
 After(
-  { name: 'Close browser' },
+  { name: 'Close browser', tags: 'not @api' },
   async function (this: TestWorld, { pickle, result }) {
     const manager = browserManagers.get(this);
     // The video file only gets its final path after the context closes.
@@ -90,6 +96,27 @@ After(
       await video.path(),
       path.join('reports', 'videos', `${videoName(pickle)}.webm`),
     );
+  },
+);
+
+Before(
+  { name: 'Open API client', tags: '@api' },
+  async function (this: TestWorld) {
+    this.request = await openApiClient();
+    this.bookStore = new BookStoreApi(this.request);
+  },
+);
+
+After(
+  { name: 'Delete API users', tags: '@api' },
+  async function (this: TestWorld) {
+    try {
+      await this.bookStore?.deleteCreatedUsers(
+        testData.bookStoreApi().token.success,
+      );
+    } finally {
+      await this.request?.dispose();
+    }
   },
 );
 

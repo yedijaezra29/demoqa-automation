@@ -1,0 +1,77 @@
+{
+  "books": [
+    {
+      "isbn": "9781449325862",
+      "title": "Git Pocket Guide"
+    },
+    {
+      "isbn": "9781449331818",
+      "title": "Learning JavaScript Design Patterns"
+    },
+    {
+      "isbn": "9781449337711",
+      "title": "Designing Evolvable Web APIs with ASP.NET"
+    },
+    {
+      "isbn": "9781449365035",
+      "title": "Speaking JavaScript"
+    },
+    {
+      "isbn": "9781491904244",
+      "title": "You Don't Know JS"
+    },
+    {
+      "isbn": "9781491950296",
+      "title": "Programming JavaScript Applications"
+    },
+    {
+      "isbn": "9781593275846",
+      "title": "Eloquent JavaScript, Second Edition"
+    },
+    {
+      "isbn": "9781593277574",
+      "title": "Understanding ECMAScript 6"
+    }
+  ],
+  "collection": ["9781449325862", "9781449331818"],
+  "unknownIsbn": "0000000000000",
+  "weakPassword": "password",
+  "wrongPassword": "Wrong1!pass",
+  "token": {
+    "success": {
+      "status": "Success",
+      "result": "User authorized successfully."
+    },
+    "failed": {
+      "status": "Failed",
+      "result": "User authorization failed."
+    }
+  },
+  "rejections": {
+    "weak password": {
+      "status": 400,
+      "code": "1300",
+      "message": "Passwords must have at least one non alphanumeric character, one digit ('0'-'9'), one uppercase ('A'-'Z'), one lowercase ('a'-'z'), one special character and Password must be eight characters or longer."
+    },
+    "existing user": {
+      "status": 406,
+      "code": "1204",
+      "message": "User exists!"
+    },
+    "missing token": {
+      "status": 401,
+      "code": "1200",
+      "message": "User not authorized!"
+    },
+    "unknown ISBN": {
+      "status": 400,
+      "code": "1205",
+      "message": "ISBN supplied is not available in Books Collection!"
+    },
+    "book already added": {
+      "status": 400,
+      "code": "1210",
+      "message": "ISBN already present in the User's Collection!"
+    }
+  }
+}

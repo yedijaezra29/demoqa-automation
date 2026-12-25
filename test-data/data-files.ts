@@ -6,6 +6,10 @@ export const DATA_FILES = {
     file: 'test-data/practice-form.json',
     env: 'PRACTICE_FORM_DATA',
   },
+  'book-store-api': {
+    file: 'test-data/book-store-api.json',
+    env: 'BOOK_STORE_API_DATA',
+  },
 } as const;
 
 export type DataSet = keyof typeof DATA_FILES;

@@ -68,6 +68,32 @@ interface PracticeFormData {
   invalidInputs: Record<string, InvalidInput>;
 }
 
+export interface Book {
+  isbn: string;
+  title: string;
+}
+
+export interface TokenResult {
+  status: string;
+  result: string;
+}
+
+export interface Rejection {
+  status: number;
+  code: string;
+  message: string;
+}
+
+interface BookStoreApiData {
+  books: Book[];
+  collection: string[];
+  unknownIsbn: string;
+  weakPassword: string;
+  wrongPassword: string;
+  token: { success: TokenResult; failed: TokenResult };
+  rejections: Record<string, Rejection>;
+}
+
 function readJson<T>(name: DataSet): T {
   return JSON.parse(readFileSync(dataPath(name), 'utf8')) as T;
 }
@@ -77,6 +103,7 @@ export const testData = {
   droppable: (): DroppableData => readJson('droppable'),
   resizable: (): ResizableData => readJson('resizable'),
   practiceForm: (): PracticeFormData => readJson('practice-form'),
+  bookStoreApi: (): BookStoreApiData => readJson('book-store-api'),
 };
 
 export function pick<T>(cases: Record<string, T>, name: string): T {

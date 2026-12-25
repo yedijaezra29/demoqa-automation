@@ -142,6 +142,66 @@
           "feature": "features/practice-form/practice-form.feature",
           "name": "Form rejects an empty submission",
           "tag": "@FORM-10"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "List every book in the store",
+          "tag": "@API-01"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Create a user",
+          "tag": "@API-02"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Get a token and become authorized",
+          "tag": "@API-03"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Add a book to the collection",
+          "tag": "@API-04"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Remove one book from the collection",
+          "tag": "@API-05"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Delete a user",
+          "tag": "@API-06"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "A weak password is rejected",
+          "tag": "@API-07"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Creating the same user twice is rejected",
+          "tag": "@API-08"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "A wrong password gets no token",
+          "tag": "@API-09"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding a book without a token is rejected",
+          "tag": "@API-10"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding an unknown ISBN is rejected",
+          "tag": "@API-11"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding the same book twice is rejected",
+          "tag": "@API-12"
         }
       ]
     },
@@ -227,6 +287,36 @@
           "feature": "features/practice-form/practice-form.feature",
           "name": "A Mobile over 10 digits keeps the first 10",
           "tag": "@FORM-03"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "List every book in the store",
+          "tag": "@API-01"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Create a user",
+          "tag": "@API-02"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Get a token and become authorized",
+          "tag": "@API-03"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Add a book to the collection",
+          "tag": "@API-04"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Remove one book from the collection",
+          "tag": "@API-05"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Delete a user",
+          "tag": "@API-06"
         }
       ]
     },
@@ -317,6 +407,36 @@
           "feature": "features/practice-form/practice-form.feature",
           "name": "Form rejects an empty submission",
           "tag": "@FORM-10"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "A weak password is rejected",
+          "tag": "@API-07"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Creating the same user twice is rejected",
+          "tag": "@API-08"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "A wrong password gets no token",
+          "tag": "@API-09"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding a book without a token is rejected",
+          "tag": "@API-10"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding an unknown ISBN is rejected",
+          "tag": "@API-11"
+        },
+        {
+          "feature": "features/book-store-api/book-store-api.feature",
+          "name": "Adding the same book twice is rejected",
+          "tag": "@API-12"
         }
       ]
     }

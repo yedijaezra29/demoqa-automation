@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/yedijaezra29/demoqa-automation/actions/workflows/test.yml/badge.svg)](https://github.com/yedijaezra29/demoqa-automation/actions/workflows/test.yml)
 
-Automated tests for four pages of [demoqa.com](https://demoqa.com), written with Playwright, TypeScript, and Cucumber, using the Page Object Model with a core layer of `UIAction` and `UIAssert`.
+Automated tests for four pages of [demoqa.com](https://demoqa.com) and its Book Store API, written with Playwright, TypeScript, and Cucumber, using the Page Object Model with a core layer of `UIAction` and `UIAssert` for the browser and `APIAction` and `APIAssert` for the API.
 
 A one-page overview of this project is live at [yedijaezra29.github.io/demoqa-automation](https://yedijaezra29.github.io/demoqa-automation/) (source in [docs/index.html](docs/index.html)): terminal output compared side by side, how to read a failed test, the HTML report, and test coverage.
 
@@ -34,7 +34,7 @@ A one-page overview of this project is live at [yedijaezra29.github.io/demoqa-au
 
 ## What is tested
 
-There are 28 scenarios: 11 positive (the feature works as intended) and 17 negative (the app rejects wrong input or actions).
+There are 40 scenarios, 28 on the web pages and 12 on the Book Store API: 17 positive (the feature works as intended) and 23 negative (the app rejects wrong input or actions).
 
 | Page                      | Positive                                                                                      | Negative                                                                                                                      |
 | ------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,9 @@ There are 28 scenarios: 11 positive (the feature works as intended) and 17 negat
 | Droppable                 | Drag Me is accepted on the Simple tab, Acceptable is accepted on the Accept tab               | A box dropped outside the target, Not Acceptable rejected on the Accept tab                                                   |
 | Resizable                 | Size 400 × 200, the 150 × 150 minimum, and the 500 × 300 maximum                              | Dragged past the maximum or below the minimum, the box stops at the limit                                                     |
 | Student Registration Form | All fields filled, only required fields filled, a Mobile number over 10 digits cut down to 10 | Empty First Name or Last Name, Mobile under 10 digits or containing letters, email without @, no Gender selected, empty form  |
+| Book Store API            | Lists the books, creates a user, gets a token, adds and removes books, deletes a user         | A weak password, creating the same user twice, a wrong password, no token, an unknown ISBN, the same book added twice         |
+
+The API scenarios run without a browser. Each one creates its own user with a unique name and deletes it at the end, also when the scenario fails.
 
 ## Getting started
 
@@ -71,6 +74,8 @@ npm run test:resizable
 npm run test:practice-form
 ```
 
+To run only the API tests, use `npm run test:api`.
+
 To watch the browser while tests run, use `npm run test:headed`.
 
 ## Commands
@@ -86,11 +91,12 @@ Run every command from the project root.
 | `npm run test:droppable`      | Run Droppable tests only                            |
 | `npm run test:resizable`      | Run Resizable tests only                            |
 | `npm run test:practice-form`  | Run Student Registration Form tests only            |
+| `npm run test:api`            | Run Book Store API tests only, without a browser    |
 | `npm test -- --tags @FORM-01` | Run tests by tag                                    |
 | `npm run test:raw`            | Run every test without building a report (faster)   |
 | `npm run test:headed`         | Run every test with the browser visible             |
 
-Every scenario has a test code (`@WEBTABLES-01` to `@WEBTABLES-09`, `@DROPPABLE-01` to `04`, `@RESIZABLE-01` to `05`, `@FORM-01` to `10`) and a `@positive` or `@negative` tag. A few examples:
+Every scenario has a test code (`@WEBTABLES-01` to `@WEBTABLES-09`, `@DROPPABLE-01` to `04`, `@RESIZABLE-01` to `05`, `@FORM-01` to `10`, `@API-01` to `12`) and a `@positive` or `@negative` tag. A few examples:
 
 ```bash
 npm test -- --tags @positive
@@ -375,23 +381,24 @@ Opening a test shows why it failed, the screen at that moment, and every step.
 
 I wrote the failure messages so that anyone who uses or maintains this suite, not only me, knows which file to open. Every failure points to three locations, one per layer of the code:
 
-| Location   | File                                    | What it holds                    |
-| ---------- | --------------------------------------- | -------------------------------- |
-| `Scenario` | `features/<feature>/<feature>.feature`  | Test steps in plain language     |
-| `Step`     | `features/<feature>/<feature>.steps.ts` | The link between steps and pages |
-| `Code`     | `features/<feature>/<feature>.page.ts`  | Page actions and checks          |
+| Location   | File                                                             | What it holds                    |
+| ---------- | ---------------------------------------------------------------- | -------------------------------- |
+| `Scenario` | `features/<feature>/<feature>.feature`                           | Test steps in plain language     |
+| `Step`     | `features/<feature>/<feature>.steps.ts`                          | The link between steps and pages |
+| `Code`     | `features/<feature>/<feature>.page.ts`, or `.api.ts` for the API | Page or API actions and checks   |
 
 The reason on the first line usually tells you where to look:
 
-| Failure reason                                          | What to check                                                                                                  |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Text does not match`                                   | The expected value in `test-data/<feature>.json`. If the data is right, the app probably changed or has a bug. |
-| `Element count does not match`                          | Test data or app behavior, such as the number of rows in a table.                                              |
-| `Element is not visible, element not found on the page` | The selector in `features/<feature>/<feature>.locators.ts`. Usually the page layout changed.                   |
-| `Element did not appear after ... seconds`              | The selector, or a slow page.                                                                                  |
-| `Could not click within ... seconds`                    | The selector, or an element covered by something else, such as a popup.                                        |
-| `This step has no step definition`                      | A new step in the `.feature` file with no match in the steps file.                                             |
-| `Page could not be opened (...)`                        | The internet connection, or demoqa itself being down.                                                          |
+| Failure reason                                          | What to check                                                                                                        |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Text does not match`                                   | The expected value in `test-data/<feature>.json`. If the data is right, the app probably changed or has a bug.       |
+| `Element count does not match`                          | Test data or app behavior, such as the number of rows in a table.                                                    |
+| `Element is not visible, element not found on the page` | The selector in `features/<feature>/<feature>.locators.ts`. Usually the page layout changed.                         |
+| `Element did not appear after ... seconds`              | The selector, or a slow page.                                                                                        |
+| `Could not click within ... seconds`                    | The selector, or an element covered by something else, such as a popup.                                              |
+| `This step has no step definition`                      | A new step in the `.feature` file with no match in the steps file.                                                   |
+| `Response status does not match`                        | The `Response` line, which has the reason the API gave. Then the expected values in `test-data/book-store-api.json`. |
+| `Page could not be opened (...)`                        | The internet connection, or demoqa itself being down.                                                                |
 
 The full stack trace is still in the HTML report (open the test under All tests), with paths relative to the project folder, so it matches the files in the repo.
 
@@ -408,6 +415,8 @@ Feature (.feature)
                           └── Playwright → Browser
 ```
 
+The API tests use the same layers without a browser. An API object (`.api.ts`) takes the place of the page object and locators, and calls `APIAction` and `APIAssert`.
+
 ```text
 features/
   web-tables/
@@ -418,6 +427,10 @@ features/
   droppable/                same layout
   resizable/                same layout
   practice-form/            same layout
+  book-store-api/
+    book-store-api.feature  API scenarios in plain language
+    book-store-api.steps.ts step definitions
+    book-store-api.api.ts   API requests, response checks, and user cleanup
 components/                 UI modules shared by more than one page
 src/
   core/
@@ -431,12 +444,13 @@ src/
     env.ts                  settings from .env
     validation.ts           demoqa's validation red
   utils/
-    browser.ts              BrowserManager: opens and closes a browser per scenario
+    browser.ts              BrowserManager: opens and closes a browser per UI scenario
+    api-client.ts           opens the API client for one scenario
     keep-awake.ts           keeps the Mac awake while tests run
 support/
-  hooks.ts                  Before/After per scenario: browser, screenshots, video
-  world.ts                  TestWorld: the page and state of one scenario
-test-data/                  test data per page as JSON, plus a photo for upload
+  hooks.ts                  Before/After per scenario: browser, screenshots, video, API users
+  world.ts                  TestWorld: the page or API client and state of one scenario
+test-data/                  test data per page or API as JSON, plus a photo for upload
 reports/                    one report folder per run, by date (ignored by git)
 history/                    results of past runs and cycles (ignored by git)
 tools/
@@ -507,6 +521,16 @@ Feature files only hold steps in plain language. Input values and expected resul
 | `emptyBody`   | The response has no content                                                  |
 
 A failed API check shows the reason, the expected and actual value, the endpoint, the status code, and the response. Passwords and tokens are shown as `***`.
+
+### Where the Book Store API differs from its documentation
+
+The API tests follow what the API does, checked with real requests. It differs from its [Swagger page](https://demoqa.com/swagger/) in a few places:
+
+- Creating a user returns `userID`. Swagger and the other endpoints call it `userId`.
+- A weak password returns 400, which Swagger does not list.
+- A wrong password still returns 200. Only the body says it failed, so the test checks `status`, `result`, and `token` as well.
+- Deleting a user returns 204, which Swagger describes as "Unauthorized".
+- `User exists!` only appears when both the user name and the password match. The same name with another password creates a second user.
 
 ## Settings
 
