@@ -283,12 +283,12 @@ The top of the page shows the pass rate, the number of failed tests, and the cau
 
 ### How failures are grouped
 
-| Group             | When a failure lands here                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| Possible defect   | The page shows something other than the expected value. Check it by hand before reporting. |
-| Unverified        | An element was not found or a wait timed out. Often a selector or flow problem.            |
-| Known defect      | The test is listed in `tools/report/known-defects.json`.                                   |
-| Environment issue | Network failure, server error, or a closed browser.                                        |
+| Group             | When a failure lands here                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| Possible defect   | The page or API response shows something other than the expected value. Check it by hand before reporting. |
+| Unverified        | An element was not found or a wait timed out. Often a selector or flow problem.                            |
+| Known defect      | The test is listed in `tools/report/known-defects.json`.                                                   |
+| Environment issue | Network failure, server error, or a closed browser.                                                        |
 
 A possible defect also gets a severity (Critical, High, Medium, Low) and a priority (P0 to P2). Moving a cause to another group in the runner UI saves a rule to `tools/report/triage-rules.json`, so the next run groups it the same way.
 
@@ -423,6 +423,9 @@ src/
   core/
     UIAction.ts             every browser action: click, fill, select, upload, drag, wait
     UIAssert.ts             every check, retried until it passes or times out
+    APIAction.ts            every API request: get, post, put, delete
+    APIAssert.ts            every check on an API response
+    mask-secrets.ts         hides passwords and tokens in failure messages
     text-warnings.ts        records small text differences found by looseText
   config/
     env.ts                  settings from .env
@@ -457,7 +460,8 @@ Feature files only hold steps in plain language. Input values and expected resul
 - Step definitions only call page object methods. No selectors, checks, or browser handling in step files.
 - Every selector lives in the `.locators.ts` file of its page.
 - Every browser action goes through `UIAction` and every check through `UIAssert`. Page objects never call Playwright or `expect` directly.
-- `UIAction` and `UIAssert` methods are `static async`, so every call needs `await`. Without it, the step finishes before the action runs and the error shows up in a different step.
+- API requests follow the same split: `APIAction` sends them and `APIAssert` checks the response.
+- `UIAction`, `UIAssert`, `APIAction`, and `APIAssert` methods are `static async`, so every call needs `await`. Without it, the step finishes before the action runs and the error shows up in a different step.
 - Waiting is always based on a condition (an element appears, disappears, or its text changes). No `waitForTimeout` or fixed sleeps.
 - Page navigation lives in the page object, the browser opens and closes in `BrowserManager`, and the scenario lifecycle lives in `support/hooks.ts`.
 - Selector priority: `data-testid`, role and visible name, a stable `id`, a stable attribute combination, then XPath only when nothing else works.
@@ -489,6 +493,20 @@ Feature files only hold steps in plain language. Input values and expected resul
 | Navigation   | `urlContains`                                                                                                      |
 
 `looseText` accepts a difference in case, spacing, or punctuation. The test passes and the report shows a text warning with both versions.
+
+`APIAction` has `get`, `post`, `put`, and `delete`. Each takes a Playwright `APIRequestContext` and returns the status code and body. An error status such as 401 is a normal response that a test can check. Only a request that gets no response at all fails by itself.
+
+`APIAssert` checks a response once, because a response does not change after it arrives:
+
+| Method        | What it checks                                                               |
+| ------------- | ---------------------------------------------------------------------------- |
+| `status`      | The status code                                                              |
+| `field`       | One field, by name. `books.isbn` collects the `isbn` of every book           |
+| `fieldFilled` | A field has a value, for values that change on every request such as a token |
+| `body`        | The whole response                                                           |
+| `emptyBody`   | The response has no content                                                  |
+
+A failed API check shows the reason, the expected and actual value, the endpoint, the status code, and the response. Passwords and tokens are shown as `***`.
 
 ## Settings
 

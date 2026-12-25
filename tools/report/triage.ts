@@ -98,6 +98,7 @@ const ENVIRONMENT = [
   /service unavailable|bad gateway|gateway timeout/i,
   /browserType\.launch|Executable doesn't exist/,
   /is not in the test data/i,
+  /Request (?:got no response|failed before a response)/,
 ];
 
 const DEFECT = [
@@ -119,6 +120,8 @@ const DEFECT = [
   /^Element is still enabled, it should be disabled/,
   /^Element is not checked/,
   /^Element is still checked/,
+  /^Response (?:status|field|body) does not match/,
+  /^Response field is missing or empty/,
 ];
 
 const LOOK = [
@@ -143,6 +146,8 @@ const ENVIRONMENT_CODES: [RegExp, (found: RegExpExecArray) => string][] = [
   [/page\.goto: Timeout/, () => 'timeout'],
   [/browserType\.launch|Executable doesn't exist/, () => 'browser'],
   [/is not in the test data/i, () => 'test data'],
+  [/Request got no response/, () => 'timeout'],
+  [/Request failed before a response/, () => 'connection'],
 ];
 
 export function environmentCode(message: string | undefined) {
@@ -174,6 +179,7 @@ function rate(
 
 export function normalizeCause(text: string): string {
   return text
+    .replace(/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi, '…')
     .replace(
       /(?:[\w.-]+\/)*[\w.-]+\.(feature|[cm]?[jt]s|pdf|xlsx|csv|png|jpe?g|sh)(?::\d+)*/gi,
       (_, extension: string) => `….${extension.toLowerCase()}`,
@@ -196,8 +202,8 @@ export function describeCause(
     return { title: 'More than one step definition matches this step' };
   const found = reasons(message);
   const element = found
-    .find((line) => line.startsWith('Element: '))
-    ?.slice('Element: '.length);
+    .map((line) => /^(?:Element|Endpoint): (.+)$/s.exec(line)?.[1])
+    .find(Boolean);
   return {
     title: normalizeCause(found[0] ?? 'Failed without an error message'),
     element: element ? normalizeCause(element) : undefined,
