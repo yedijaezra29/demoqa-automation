@@ -407,23 +407,23 @@
 Failures:
 
 1) Scenario: Fill in every field and submit # <span class="d">features/practice-form/practice-form.feature:8</span>
-   <span class="g">✔ Before</span><span class="g"> (Open browser)</span> # <span class="d">support/hooks.ts:29</span>
+   <span class="g">✔ Before</span><span class="g"> (Open browser)</span> # <span class="d">support/hooks.ts:37</span>
    <span class="g">✔ Given the user opens the Student Registration Form page</span> # <span class="d">features/practice-form/practice-form.steps.ts:10</span>
    <span class="g">✔ When the user fills in every field with the student data</span> # <span class="d">features/practice-form/practice-form.steps.ts:17</span>
        Attachment (text/x.cucumber.log+plain)
    <span class="g">✔ And the user clicks Submit</span> # <span class="d">features/practice-form/practice-form.steps.ts:61</span>
    <span class="r">✖ Then the confirmation popup shows all the student data</span> # <span class="d">features/practice-form/practice-form.steps.ts:75</span>
-       <span class="r">Error: Gender value in the confirmation popup should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 48, elapsed: 5004ms, timeout: 5000ms</span>
-       <span class="r">    at UIAssert.poll (~/demoqa-automation/src/core/UIAssert.ts:43:11)</span>
-       <span class="r">    at async UIAssert.text (~/demoqa-automation/src/core/UIAssert.ts:151:5)</span>
+       Attachment (text/x.demoqa-shot): Failure
+       <span class="r">Error: Gender value in the confirmation popup should display "Female" | last attempt: Expected "Female", received "Male" | attempts: 48, elapsed: 5007ms, timeout: 5000ms</span>
+       <span class="r">    at UIAssert.poll (~/demoqa-automation/src/core/UIAssert.ts:45:11)</span>
+       <span class="r">    at async UIAssert.text (~/demoqa-automation/src/core/UIAssert.ts:153:5)</span>
        <span class="r">    at async PracticeFormPage.verifyConfirmation (~/demoqa-automation/features/practice-form/practice-form.page.ts:98:7)</span>
        <span class="r">    at async TestWorld.&lt;anonymous&gt; (~/demoqa-automation/features/practice-form/practice-form.steps.ts:78:5)</span>
-   <span class="g">✔ After</span><span class="g"> (Close browser)</span> # <span class="d">support/hooks.ts:54</span>
-       Attachment (image/png): Failure
+   <span class="g">✔ After</span><span class="g"> (Close browser)</span> # <span class="d">support/hooks.ts:65</span>
 
 5 scenarios (<span class="r">1 failed</span>, <span class="g">4 passed</span>)
 20 steps (<span class="r">1 failed</span>, <span class="g">19 passed</span>)
-0m22.795s (executing steps: 0m22.782s)</pre>
+0m24.449s (executing steps: 0m24.433s)</pre>
           <p class="term-more">The home folder in the stack trace is shortened to <code>~</code>.</p>
           <ul class="diff">
             <li>While tests run you only see dots, with no test case names.</li>
@@ -433,8 +433,8 @@ Failures:
 
         <div>
           <div class="term-label custom"><h3>Custom</h3><span class="note">full output</span></div>
-<pre class="term" aria-label="Custom terminal output"><span class="r">✘ FAILED</span> <span class="d">[1/5]</span> <b>FORM-01</b>  Fill in every field and submit  <span class="d">9.4s</span>
-  <span class="r">✘</span> <span class="r">Then the confirmation popup shows all the student data</span>  <span class="d">5.2s</span>
+<pre class="term" aria-label="Custom terminal output"><span class="r">✘ FAILED</span> <span class="d">[1/5]</span> <b>FORM-01</b>  Fill in every field and submit  <span class="d">11.3s</span>
+  <span class="r">✘</span> <span class="r">Then the confirmation popup shows all the student data</span>  <span class="d">5.3s</span>
       <span class="r">Text does not match</span>
       Expected:   <span class="g">"Female"</span>
       Actual:     <span class="r">"Male"</span>
@@ -442,11 +442,11 @@ Failures:
       Scenario:   <span class="d">features/practice-form/practice-form.feature:11</span>
       Code:       <span class="d">features/practice-form/practice-form.page.ts:98</span>
       Step:       <span class="d">features/practice-form/practice-form.steps.ts:75</span>
-<span class="g">✔ PASSED</span> <span class="d">[2/5]</span> <b>FORM-02</b>  Required fields alone are enough to submit  <span class="d">3.2s</span>
-<span class="g">✔ PASSED</span> <span class="d">[3/5]</span> <b>FORM-04</b>  Form rejects empty First Name  <span class="d">3.6s</span>
+<span class="g">✔ PASSED</span> <span class="d">[2/5]</span> <b>FORM-02</b>  Required fields alone are enough to submit  <span class="d">3.3s</span>
+<span class="g">✔ PASSED</span> <span class="d">[3/5]</span> <b>FORM-04</b>  Form rejects empty First Name  <span class="d">3.1s</span>
 <span class="g">✔ PASSED</span> <span class="d">[4/5]</span> <b>FORM-06</b>  Form rejects Mobile under 10 digits  <span class="d">3.6s</span>
-<span class="g">✔ PASSED</span> <span class="d">[5/5]</span> <b>FORM-09</b>  Form rejects no Gender selected  <span class="d">2.9s</span>
-<span class="rule"></span>Done: 5 scenarios in 0 min 23 s. <span class="g">4 PASSED</span>, <span class="r">1 FAILED</span>
+<span class="g">✔ PASSED</span> <span class="d">[5/5]</span> <b>FORM-09</b>  Form rejects no Gender selected  <span class="d">3.3s</span>
+<span class="rule"></span>Done: 5 scenarios in 0 min 24 s. <span class="g">4 PASSED</span>, <span class="r">1 FAILED</span>
 
 Check these:
   <span class="r">✘</span> <b>FORM-01</b>  Fill in every field and submit
@@ -479,8 +479,8 @@ Check these:
         <div>
           <div class="tabs" role="tablist" aria-label="FORM-01 failure locations">
             <button class="tab" role="tab" id="tab-scenario" aria-controls="panel-code" aria-selected="true" data-key="scenario">Scenario<small>.feature:11</small></button>
-            <button class="tab" role="tab" id="tab-step" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-key="step">Step<small>.steps.ts:72</small></button>
-            <button class="tab" role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-key="code">Code<small>.page.ts:94</small></button>
+            <button class="tab" role="tab" id="tab-step" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-key="step">Step<small>.steps.ts:75</small></button>
+            <button class="tab" role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-key="code">Code<small>.page.ts:98</small></button>
             <button class="tab" role="tab" id="tab-data" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-key="data">Data<small>.json:19</small></button>
           </div>
           <div class="code" role="tabpanel" id="panel-code" aria-labelledby="tab-scenario" tabindex="0">
@@ -646,7 +646,7 @@ tools/                      <span class="d">terminal output, HTML report, histor
         </div>
         <div>
           <h3>Tests for the tooling</h3>
-          <p>The failure sentences, the report, the run history, the runner, and the extension have their own unit tests in <code>npm run check</code>. CI also clicks through the runner UI in headless Chromium at 13 widths and both themes.</p>
+          <p>The failure sentences, the report, the run history, the runner, and the extension have their own unit tests in <code>npm run check</code>, which also fails when a line number or code snippet on this page no longer matches the source. CI also clicks through the runner UI in headless Chromium at 13 widths and both themes.</p>
         </div>
       </div>
     </div>
@@ -732,10 +732,10 @@ tools/                      <span class="d">terminal output, HTML report, histor
         "",
         "    await UIAssert.visible(popup, 'Confirmation popup');",
         "    await UIAssert.css(popup, 'opacity', '1', 'Confirmation popup');",
-        "    await UIAssert.containsText(",
-        "      popup,",
+        "    await UIAssert.looseText(",
+        "      this.locators.confirmationTitle,",
         "      CONFIRMATION_TITLE,",
-        "      'Confirmation popup',",
+        "      'Confirmation popup title',",
         "    );",
         "",
         "    for (const [label, value] of Object.entries(expected)) {",
